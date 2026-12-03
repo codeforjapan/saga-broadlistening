@@ -9,7 +9,6 @@ import { InterviewSubmitDialog } from "./interview-submit-dialog";
 
 const report: InterviewReportViewData = {
   summary: "子育てと仕事の両立が難しい",
-  final_text: "仕事が忙しく、子育ての時間がとれません。",
   role_title: "会社員",
   role_description: "共働きで子どもが2人いる",
   opinions: [
@@ -64,7 +63,7 @@ describe("InterviewSubmitDialog", () => {
     renderDialog();
 
     expect(screen.getByText("STEP 1 / 3")).toBeInTheDocument();
-    expect(screen.getByText(report.final_text)).toBeInTheDocument();
+    expect(screen.getByText("子育てと仕事の両立が難しい")).toBeInTheDocument();
     expect(screen.getByText("会社員")).toBeInTheDocument();
     expect(
       screen.getByText("1. 保育の時間を延ばしてほしい")

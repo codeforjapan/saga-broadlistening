@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  FileText,
-  Lightbulb,
-  type LucideIcon,
-  MessageSquare,
-  UserRound,
-} from "lucide-react";
+import { Lightbulb, type LucideIcon, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { HeadingIcon } from "@/components/heading-icon";
 import type { InterviewReportViewData } from "@/features/interview-session/shared/schemas";
@@ -15,7 +9,7 @@ type Props = {
   report: InterviewReportViewData;
 };
 
-/** まとめの中身（STEP 1 の本文）。意見の要約・提出する意見・立場・主な意見を区切って並べる */
+/** まとめの中身（STEP 1 の本文）。あなたの声（見出し＋トピック）と立場を区切って並べる */
 export function InterviewSummary({ report }: Props) {
   const opinions = Array.isArray(report.opinions)
     ? (report.opinions as Array<{ title: string; content: string }>)
@@ -24,16 +18,29 @@ export function InterviewSummary({ report }: Props) {
 
   return (
     <div className="divide-y divide-border text-[15px] leading-[1.8] text-foreground">
-      {report.summary && (
-        <SummarySection icon={Lightbulb} heading="意見の要約">
-          <p className="whitespace-pre-wrap rounded-xl bg-secondary px-3.5 py-3 font-bold">
-            {report.summary}
-          </p>
-        </SummarySection>
-      )}
-      {report.final_text && (
-        <SummarySection icon={FileText} heading="提出する意見">
-          <p className="whitespace-pre-wrap">{report.final_text}</p>
+      {(report.summary || opinions.length > 0) && (
+        <SummarySection icon={Lightbulb} heading="あなたの声">
+          {report.summary && (
+            <p className="whitespace-pre-wrap rounded-xl bg-secondary px-3.5 py-3 font-bold">
+              {report.summary}
+            </p>
+          )}
+          {/* 見出しの下に、話した量に応じて 0〜3 件のトピックを並べる */}
+          {opinions.length > 0 && (
+            <ul className="mt-3 space-y-3">
+              {opinions.map((op, index) => (
+                <li
+                  key={`${op.title}-${op.content}`}
+                  className="whitespace-pre-wrap"
+                >
+                  <p className="font-bold">
+                    {index + 1}. {op.title}
+                  </p>
+                  <p>{op.content}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </SummarySection>
       )}
       {hasRole && (
@@ -46,23 +53,6 @@ export function InterviewSummary({ report }: Props) {
               {report.role_description}
             </p>
           )}
-        </SummarySection>
-      )}
-      {opinions.length > 0 && (
-        <SummarySection icon={MessageSquare} heading="主な意見">
-          <ul className="space-y-3">
-            {opinions.map((op, index) => (
-              <li
-                key={`${op.title}-${op.content}`}
-                className="whitespace-pre-wrap"
-              >
-                <p className="font-bold">
-                  {index + 1}. {op.title}
-                </p>
-                <p>{op.content}</p>
-              </li>
-            ))}
-          </ul>
         </SummarySection>
       )}
     </div>
