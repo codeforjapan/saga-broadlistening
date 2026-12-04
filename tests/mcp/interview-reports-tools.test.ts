@@ -73,12 +73,13 @@ describe("MCP interview reports tools", () => {
       });
       expect(unwrapUntrustedData(raw)).not.toBeNull();
 
-      const result = await registry.callTool<Array<Record<string, unknown>>>(
-        "list_reports_for_review",
-        { configId: config.id }
-      );
-      expect(result).toHaveLength(1);
-      expect(result[0]).toMatchObject({
+      const result = await registry.callTool<{
+        reports: Array<Record<string, unknown>>;
+        has_more: boolean;
+      }>("list_reports_for_review", { configId: config.id });
+      expect(result.has_more).toBe(false);
+      expect(result.reports).toHaveLength(1);
+      expect(result.reports[0]).toMatchObject({
         id: opinion.id,
         summary: "要約テキスト",
         moderation_score: 20,
@@ -88,6 +89,36 @@ describe("MCP interview reports tools", () => {
         review_status: "pending_review",
       });
     });
+  });
+
+  it("list_reports_for_review は limit / offset で続きを取得できる", async () => {
+    const config = await setup();
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const o = await createTestOpinion(
+        (await createTestSession(config.id, null)).id
+      );
+      ids.push(o.id);
+    }
+
+    type Page = { reports: Array<{ id: string }>; has_more: boolean };
+    const first = await registry.callTool<Page>("list_reports_for_review", {
+      configId: config.id,
+      limit: 2,
+    });
+    expect(first.reports).toHaveLength(2);
+    expect(first.has_more).toBe(true);
+
+    const second = await registry.callTool<Page>("list_reports_for_review", {
+      configId: config.id,
+      limit: 2,
+      offset: 2,
+    });
+    expect(second.reports).toHaveLength(1);
+    expect(second.has_more).toBe(false);
+
+    const seen = [...first.reports, ...second.reports].map((r) => r.id);
+    expect(seen.sort()).toEqual([...ids].sort());
   });
 
   describe("update_report_visibility", () => {
@@ -185,9 +216,19 @@ describe("MCP interview reports tools", () => {
       );
       expect(count.count).toBe(2);
 
+      const mismatch = await registry.callTool<{ ok: boolean; count: number }>(
+        "bulk_publish_reports",
+        { ...filter, expectedCount: count.count + 1 },
+        { actorId: admin.id }
+      );
+      expect(mismatch).toMatchObject({ ok: false, count: count.count });
+      for (const id of eligible) {
+        expect((await fetchOpinion(id)).review_status).toBe("pending_review");
+      }
+
       const published = await registry.callTool<{ updatedCount: number }>(
         "bulk_publish_reports",
-        filter,
+        { ...filter, expectedCount: count.count },
         { actorId: admin.id }
       );
       expect(published.updatedCount).toBe(count.count);
@@ -225,6 +266,7 @@ describe("MCP interview reports tools", () => {
         configId: config.id,
         maxModerationScore: 30,
         minContentRichness: 50,
+        expectedCount: 1,
       });
       const row = await fetchOpinion(o.id);
       expect(row.review_status).toBe("published");

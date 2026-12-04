@@ -759,24 +759,34 @@ export async function countBulkPublishTargets(
   return data ?? 0;
 }
 
-/** 公開判断用に、意見募集配下の回答とスコア・公開状態を返す */
-export async function findReportsForReview(configId: string) {
+/** 公開判断用に、意見募集配下の回答とスコア・公開状態を新しい順に 1 ページ分返す */
+export async function findReportsForReview(
+  configId: string,
+  { limit, offset }: { limit: number; offset: number }
+) {
   const supabase = createAdminClient();
+  // 続きがあるかを知るために 1 件多く取る
   const { data, error } = await supabase
     .from("opinions")
     .select(
       "id, interview_session_id, summary, final_text, moderation_score, moderation_reasoning, total_content_richness, is_public_by_user, is_public_by_admin, review_status, created_at, interview_sessions!inner(interview_config_id)"
     )
     .eq("interview_sessions.interview_config_id", configId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit);
 
   if (error) {
     throw new Error(`Failed to fetch reports for review: ${error.message}`);
   }
 
-  return (data ?? []).map(({ interview_sessions: _session, ...report }) => ({
-    ...report,
-  }));
+  const rows = (data ?? []).map(
+    ({ interview_sessions: _session, ...report }) => report
+  );
+  return {
+    reports: rows.slice(0, limit),
+    has_more: rows.length > limit,
+  };
 }
 
 /** 公開判断の前提（本人の公開同意）を、回答 ID から引く */

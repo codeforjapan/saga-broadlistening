@@ -80,19 +80,12 @@ describe("MCP public chat settings tools", () => {
       allowed_domains: ["city.saga.lg.jp", "city.saga.lg.jp"],
     });
 
-    // 既定モデルや料金が未設定の環境ではモデル検証で弾かれるので、その場合は保存されない
-    if (result.ok) {
-      expect(result.settings?.allowed_domains).toEqual(["city.saga.lg.jp"]);
-      expect(result.settings?.chat_model).toBe(before.chat_model);
-      expect(result.settings?.web_search_enabled).toBe(
-        before.web_search_enabled
-      );
-    } else {
-      expect(result.error).toBeTruthy();
-      const after = await registry.callTool<Settings>(
-        "get_public_chat_settings"
-      );
-      expect(after.allowed_domains).toEqual(before.allowed_domains);
-    }
+    expect(result).toMatchObject({ ok: true });
+    expect(result.settings?.allowed_domains).toEqual(["city.saga.lg.jp"]);
+    expect(result.settings?.chat_model).toBe(before.chat_model);
+    expect(result.settings?.web_search_enabled).toBe(before.web_search_enabled);
+
+    const after = await registry.callTool<Settings>("get_public_chat_settings");
+    expect(after.allowed_domains).toEqual(["city.saga.lg.jp"]);
   });
 });

@@ -22,8 +22,10 @@ import {
   interviewConfigSchema,
   interviewQuestionSchema,
 } from "@/features/interview-config/shared/types";
+import { findPublishBlockReason } from "@/features/interview-config/shared/utils/publish-requirement";
 import { confirmSchema } from "../../shared/utils/confirm-schema";
 import { jsonResult } from "../utils/json-result";
+import { untrustedJsonResult } from "../utils/untrusted-json-result";
 
 const NOT_FOUND = "インタビュー設定が見つかりません";
 
@@ -87,7 +89,13 @@ export function registerInterviewConfigTools(server: McpServer): void {
         findPolicyIdsByInterviewConfigId(configId),
         findInterviewQuestionsByConfigId(configId),
       ]);
-      return jsonResult({ ok: true, config, policy_ids: policyIds, questions });
+      // 質問は AI が生成した案をそのまま保存していることがあるため、データとして渡す
+      return untrustedJsonResult({
+        ok: true,
+        config,
+        policy_ids: policyIds,
+        questions,
+      });
     }
   );
 
@@ -200,7 +208,7 @@ export function registerInterviewConfigTools(server: McpServer): void {
     {
       title: "意見募集の質問を保存",
       description:
-        "意見募集の質問を、渡した一覧で全件置き換える。既存の質問はすべて消え、配列の順に question_order が採番される。空配列を渡すと質問が 0 件になる（募集中の設定の質問を 0 件にしないこと）。",
+        "意見募集の質問を、渡した一覧で全件置き換える。既存の質問はすべて消え、配列の順に question_order が採番される。空配列を渡すと質問が 0 件になる。募集中（open）の設定は質問を 0 件にできない。",
       inputSchema: {
         configId: z.string().uuid(),
         questions: z.array(interviewQuestionSchema),
@@ -210,6 +218,13 @@ export function registerInterviewConfigTools(server: McpServer): void {
       const config = await findInterviewConfigById(configId);
       if (!config) {
         return jsonResult({ ok: false, error: NOT_FOUND });
+      }
+      const blockReason = findPublishBlockReason({
+        status: config.status,
+        questionCount: questions.length,
+      });
+      if (blockReason) {
+        return jsonResult({ ok: false, error: blockReason });
       }
       await replaceInterviewQuestions(configId, questions);
       return jsonResult({ ok: true, count: questions.length });

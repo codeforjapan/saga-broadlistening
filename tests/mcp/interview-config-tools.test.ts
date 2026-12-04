@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { registerInterviewConfigTools } from "../../admin/src/features/mcp/server/tools/register-interview-config-tools";
+import { unwrapUntrustedData } from "../../admin/src/features/mcp/shared/utils/untrusted-data-block";
 import {
   adminClient,
   cleanupTestInterviewConfig,
@@ -127,6 +128,12 @@ describe("MCP interview-config tools", () => {
         "1問目",
         "2問目",
       ]);
+
+      // 質問は AI 生成の案を含みうるので untrusted ブロックで包む
+      const raw = await registry.callToolRaw("get_interview_config", {
+        configId: config.id,
+      });
+      expect(unwrapUntrustedData(raw)).not.toBeNull();
     });
 
     it("存在しない設定は ok: false を返す", async () => {
@@ -284,6 +291,24 @@ describe("MCP interview-config tools", () => {
       expect(data?.[0].follow_up_guide).toBe("観点");
       expect(data?.[0].quick_replies).toEqual(["はい"]);
     });
+  });
+
+  it("save_interview_questions は募集中の設定の質問を 0 件にしない", async () => {
+    const policy = await createPolicy();
+    const config = await createLinkedConfig(policy.id, { status: "open" });
+    await createTestInterviewQuestions(config.id, [{ question: "残る質問" }]);
+
+    const result = await registry.callTool<{ ok: boolean; error?: string }>(
+      "save_interview_questions",
+      { configId: config.id, questions: [] }
+    );
+    expect(result.ok).toBe(false);
+
+    const { data } = await adminClient
+      .from("interview_questions")
+      .select("question")
+      .eq("interview_config_id", config.id);
+    expect(data?.map((q) => q.question)).toEqual(["残る質問"]);
   });
 
   describe("duplicate_interview_config", () => {
