@@ -1,8 +1,11 @@
 "use server";
 
-import { createAdminClient } from "@mirai-gikai/supabase";
 import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
+import {
+  bulkPublishOpinions,
+  countBulkPublishTargets,
+} from "../repositories/interview-report-repository";
 import { verifyConfigBelongsToBill } from "../services/verify-config-belongs-to-bill";
 
 interface BulkPublishParams {
@@ -25,20 +28,12 @@ export async function bulkPublishReportsAction(
 
   try {
     await verifyConfigBelongsToBill(params.configId, params.billId);
-    const supabase = createAdminClient();
-
-    const { data, error } = await supabase.rpc("bulk_publish_opinions", {
-      p_config_id: params.configId,
-      p_max_moderation_score: params.maxModerationScore,
-      p_min_content_richness: params.minContentRichness,
-      p_reviewed_by: admin.id,
+    const updatedCount = await bulkPublishOpinions({
+      configId: params.configId,
+      maxModerationScore: params.maxModerationScore,
+      minContentRichness: params.minContentRichness,
+      reviewedBy: admin.id,
     });
-
-    if (error) {
-      throw new Error(`Failed to bulk publish reports: ${error.message}`);
-    }
-
-    const updatedCount = data ?? 0;
 
     revalidateTag("public-interview-reports");
 
@@ -59,22 +54,13 @@ export async function countBulkPublishTargetsAction(
 
   try {
     await verifyConfigBelongsToBill(params.configId, params.billId);
-    const supabase = createAdminClient();
+    const count = await countBulkPublishTargets({
+      configId: params.configId,
+      maxModerationScore: params.maxModerationScore,
+      minContentRichness: params.minContentRichness,
+    });
 
-    const { data, error } = await supabase.rpc(
-      "count_bulk_publish_opinion_targets",
-      {
-        p_config_id: params.configId,
-        p_max_moderation_score: params.maxModerationScore,
-        p_min_content_richness: params.minContentRichness,
-      }
-    );
-
-    if (error) {
-      throw new Error(`Failed to count target reports: ${error.message}`);
-    }
-
-    return { success: true, count: data ?? 0 };
+    return { success: true, count };
   } catch (error) {
     console.error("Count bulk publish targets failed:", error);
     return {

@@ -2,10 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
-import {
-  findInterviewReportBySessionId,
-  updateReportVisibility,
-} from "../repositories/interview-report-repository";
+import { setReportVisibility } from "../services/set-report-visibility";
 
 interface UpdateReportVisibilityParams {
   reportId: string;
@@ -24,7 +21,7 @@ export async function updateReportVisibilityAction(
 ): Promise<UpdateReportVisibilityResult> {
   const admin = await requireAdmin();
 
-  const { reportId, isPublic, billId, sessionId } = params;
+  const { reportId, isPublic, billId } = params;
 
   if (!reportId) {
     return {
@@ -34,18 +31,14 @@ export async function updateReportVisibilityAction(
   }
 
   try {
-    if (isPublic) {
-      const report = await findInterviewReportBySessionId(sessionId);
-      if (!report?.is_public_by_user) {
-        return {
-          success: false,
-          error:
-            "ユーザーが非公開に設定しているため、管理者公開に変更できません",
-        };
-      }
+    const result = await setReportVisibility({
+      reportId,
+      isPublic,
+      reviewedBy: admin.id,
+    });
+    if (!result.success) {
+      return { success: false, error: result.error };
     }
-
-    await updateReportVisibility(reportId, isPublic, admin.id);
 
     // Revalidate bill interview pages (reports are under interview config)
     revalidatePath(`/bills/${billId}`, "layout");
