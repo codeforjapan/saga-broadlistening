@@ -485,6 +485,22 @@ export async function getVersionStatus(versionId: string) {
   return data;
 }
 
+/** ステータス取得（存在しない ID は null。MCP など ID を外から受ける呼び出し用）。 */
+export async function findVersionStatus(versionId: string) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("topic_analysis_version")
+    .select(
+      "id, interview_config_id, version, status, current_step, source_opinion_count, error_message, started_at, completed_at"
+    )
+    .eq("id", versionId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Failed to find version status: ${error.message}`);
+  }
+  return data;
+}
+
 /** テーマのバージョン一覧（結果ビュー用）。 */
 export async function listVersionsByInterviewConfig(
   interviewConfigId: string
