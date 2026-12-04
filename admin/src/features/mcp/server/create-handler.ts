@@ -5,6 +5,7 @@ import {
   experimental_withMcpAuth as withMcpAuth,
 } from "mcp-handler";
 import { registerBillsTools } from "./tools/register-bills-tools";
+import { registerInterviewConfigTools } from "./tools/register-interview-config-tools";
 import { registerInterviewMetricsTools } from "./tools/register-interview-metrics-tools";
 import { registerPreviewTools } from "./tools/register-preview-tools";
 import { registerTagsTools } from "./tools/register-tags-tools";
@@ -15,6 +16,7 @@ export function createAdminMcpHandler() {
   const baseHandler = createMcpHandler(
     (server) => {
       registerBillsTools(server);
+      registerInterviewConfigTools(server);
       registerInterviewMetricsTools(server);
       registerPreviewTools(server);
       registerTagsTools(server);
