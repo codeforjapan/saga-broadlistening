@@ -1,18 +1,15 @@
 import "server-only";
 
-import { parseAiConfig } from "@mirai-gikai/shared/ai/config";
-import { resolveDefaultPublicChatModel } from "@mirai-gikai/shared/ai/public-chat-settings";
-import { getPublicChatSettings } from "@mirai-gikai/shared/ai/public-chat-settings-repository";
 import Link from "next/link";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import { getConfiguredModelGroups } from "@/lib/ai/model-options";
 import { routes } from "@/lib/routes";
 import { PublicChatSettingsForm } from "../../client/components/public-chat-settings-form";
+import { loadPublicChatSettings } from "../loaders/load-public-chat-settings";
 
 export async function PublicChatSettingsPage() {
   await requireAdmin();
-  const settings = await getPublicChatSettings();
-  const config = parseAiConfig(process.env);
+  const { settings, defaultModel } = await loadPublicChatSettings();
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -29,7 +26,7 @@ export async function PublicChatSettingsPage() {
       </Link>
       <PublicChatSettingsForm
         initialSettings={settings}
-        defaultModel={resolveDefaultPublicChatModel(config)}
+        defaultModel={defaultModel}
         groups={getConfiguredModelGroups()}
       />
     </div>

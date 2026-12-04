@@ -12,6 +12,11 @@ import { listPublishedPreviewBillOptions } from "../repositories/preview-reposit
 
 export async function loadPromptEditor(group: PromptGroup) {
   await requireAdmin();
+  return loadPromptEditorData(group);
+}
+
+/** 認可なしで編集画面のデータを読む。呼び出し側で認可すること */
+export async function loadPromptEditorData(group: PromptGroup) {
   const keys = Object.keys(AI_PROMPT_CATALOG)
     .filter(isPromptKey)
     .filter((key) => isInterviewPromptKey(key) === (group === "interview"));
