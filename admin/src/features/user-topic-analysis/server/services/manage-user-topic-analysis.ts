@@ -44,13 +44,13 @@ export async function deleteUserTopicIfLeaf(
   versionId: string,
   { revalidate = revalidateAnalysisViews }: ManageDeps = {}
 ): Promise<ManageResult> {
-  const version = await findVersionStatus(versionId);
+  const [version, topics] = await Promise.all([
+    findVersionStatus(versionId),
+    getTopicsWithOpinions(versionId),
+  ]);
   if (!version) return { ok: false, error: "version が見つかりません" };
 
-  const check = checkDeletableLeafTopic(
-    await getTopicsWithOpinions(versionId),
-    topicId
-  );
+  const check = checkDeletableLeafTopic(topics, topicId);
   if (check === "not_found") {
     return { ok: false, error: "トピックが見つかりません" };
   }

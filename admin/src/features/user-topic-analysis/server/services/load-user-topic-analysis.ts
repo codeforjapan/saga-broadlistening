@@ -28,10 +28,10 @@ export async function loadUserTopicAnalysis(interviewConfigId: string) {
 
 /** 指定 version の状態と葉トピック（意見数の降順）。存在しなければ null。 */
 export async function loadUserTopicAnalysisVersion(versionId: string) {
-  const version = await findVersionStatus(versionId);
+  const [version, leafTopics] = await Promise.all([
+    findVersionStatus(versionId),
+    getLeafTopicsWithOpinions(versionId),
+  ]);
   if (!version) return null;
-  const topics = sortTopicsByOpinionCount(
-    await getLeafTopicsWithOpinions(versionId)
-  );
-  return { version, topics };
+  return { version, topics: sortTopicsByOpinionCount(leafTopics) };
 }

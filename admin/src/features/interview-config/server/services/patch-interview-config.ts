@@ -22,11 +22,13 @@ export async function patchInterviewConfig(
   configId: string,
   patch: InterviewConfigPatch
 ): Promise<SaveInterviewConfigResult> {
-  const existing = await findInterviewConfigById(configId);
+  const [existing, linkedPolicyIds] = await Promise.all([
+    findInterviewConfigById(configId),
+    findPolicyIdsByInterviewConfigId(configId),
+  ]);
   if (!existing) {
     return { success: false, error: "インタビュー設定が見つかりません" };
   }
-  const linkedPolicyIds = await findPolicyIdsByInterviewConfigId(configId);
   return updateInterviewConfigWithValidation(
     configId,
     mergeInterviewConfigPatch(existing, linkedPolicyIds, patch)

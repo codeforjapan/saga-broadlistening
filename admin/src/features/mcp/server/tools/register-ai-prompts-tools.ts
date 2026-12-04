@@ -1,8 +1,13 @@
 import "server-only";
 
+import { isPromptKey } from "@mirai-gikai/shared/prompts/catalog";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { loadPromptEditorData } from "@/features/ai-prompts/server/loaders/load-prompt-editor";
+import {
+  listPromptKeys,
+  loadPromptState,
+  promptGroupOf,
+} from "@/features/ai-prompts/server/loaders/load-prompt-editor";
 import { previewPromptContent } from "@/features/ai-prompts/server/services/preview-prompt";
 import {
   publishPromptDraft,
@@ -31,16 +36,6 @@ const expectedRevisionSchema = z
     "get_ai_prompt で取得した revision。他の管理者が更新していると競合エラーになる"
   );
 
-async function loadAllPrompts() {
-  const groups = await Promise.all([
-    loadPromptEditorData("public-chat"),
-    loadPromptEditorData("interview"),
-  ]);
-  return groups.flatMap((group) =>
-    group.prompts.map((prompt) => ({ ...prompt, group: group.group }))
-  );
-}
-
 export function registerAiPromptsTools(server: McpServer): void {
   server.registerTool(
     "list_ai_prompts",
@@ -51,7 +46,7 @@ export function registerAiPromptsTools(server: McpServer): void {
       inputSchema: {},
     },
     async () => {
-      const prompts = await loadAllPrompts();
+      const prompts = await Promise.all(listPromptKeys().map(loadPromptState));
       return jsonResult(
         prompts.map((prompt) => {
           const published = prompt.versions.find(
@@ -60,7 +55,7 @@ export function registerAiPromptsTools(server: McpServer): void {
           return {
             key: prompt.key,
             name: prompt.name,
-            group: prompt.group,
+            group: promptGroupOf(prompt.key),
             requiredVariables: prompt.requiredVariables,
             revision: prompt.revision,
             publishedVersionId: prompt.publishedVersionId,
@@ -80,14 +75,17 @@ export function registerAiPromptsTools(server: McpServer): void {
       inputSchema: { key: promptKeySchema },
     },
     async ({ key }) => {
-      const prompt = (await loadAllPrompts()).find((item) => item.key === key);
-      if (!prompt) {
+      if (!isPromptKey(key)) {
         return jsonResult({
           ok: false,
           error: "対象のプロンプトが見つかりません",
         });
       }
-      return untrustedJsonResult({ ok: true, prompt });
+      const prompt = await loadPromptState(key);
+      return untrustedJsonResult({
+        ok: true,
+        prompt: { ...prompt, group: promptGroupOf(key) },
+      });
     }
   );
 

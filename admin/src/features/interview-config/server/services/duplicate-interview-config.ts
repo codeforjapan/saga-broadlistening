@@ -37,7 +37,12 @@ export async function duplicateInterviewConfigWithQuestions(
   configId: string,
   options?: { targetBillId?: string }
 ): Promise<DuplicateInterviewConfigResult> {
-  const originalConfig = await findInterviewConfigById(configId);
+  const [originalConfig, originalQuestions, linkedPolicyIds] =
+    await Promise.all([
+      findInterviewConfigById(configId),
+      findInterviewQuestionsByConfigId(configId),
+      findPolicyIdsByInterviewConfigId(configId),
+    ]);
 
   if (!originalConfig) {
     return {
@@ -46,9 +51,6 @@ export async function duplicateInterviewConfigWithQuestions(
     };
   }
 
-  const originalQuestions = await findInterviewQuestionsByConfigId(configId);
-
-  const linkedPolicyIds = await findPolicyIdsByInterviewConfigId(configId);
   const targetBillId = options?.targetBillId ?? linkedPolicyIds[0];
 
   if (!targetBillId) {
