@@ -171,9 +171,51 @@ describe("MCP tags tools", () => {
     });
   });
 
+  describe("delete_tag", () => {
+    it("タグと施策との紐づけを削除する", async () => {
+      const tag = await createTestTag();
+      tagIds.push(tag.id);
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+      await createTestPolicyTag(policy.id, tag.id);
+
+      const result = await registry.callTool<{ ok: boolean }>("delete_tag", {
+        tagId: tag.id,
+        confirm: true,
+      });
+      expect(result.ok).toBe(true);
+
+      const { data: tags } = await adminClient
+        .from("tags")
+        .select("id")
+        .eq("id", tag.id);
+      expect(tags).toEqual([]);
+      const { data: links } = await adminClient
+        .from("policies_tags")
+        .select("policy_id")
+        .eq("tag_id", tag.id);
+      expect(links).toEqual([]);
+    });
+
+    it("confirm がなければ削除しない", async () => {
+      const tag = await createTestTag();
+      tagIds.push(tag.id);
+
+      await expect(
+        registry.callTool("delete_tag", { tagId: tag.id })
+      ).rejects.toThrow();
+
+      const { data } = await adminClient
+        .from("tags")
+        .select("id")
+        .eq("id", tag.id);
+      expect(data).toEqual([{ id: tag.id }]);
+    });
+  });
+
   it("登録されているツール名が想定通り", () => {
     expect(registry.toolNames().sort()).toEqual(
-      ["list_tags", "create_tag", "update_tag"].sort()
+      ["list_tags", "create_tag", "update_tag", "delete_tag"].sort()
     );
   });
 });

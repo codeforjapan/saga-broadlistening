@@ -6,6 +6,8 @@ import {
   findBills,
   updateBillPublishStatus,
 } from "@/features/bills/server/repositories/bill-repository";
+import { deleteBillWithSideEffects } from "@/features/bills/server/services/delete-bill";
+import { duplicateBillRecord } from "@/features/bills/server/services/duplicate-bill";
 import {
   createBillsTags,
   deleteBillsTags,
@@ -23,6 +25,7 @@ import {
 } from "@/features/bills-edit/shared/types";
 import { billContentsUpdateSchema } from "@/features/bills-edit/shared/types/bill-contents";
 import { calculateSetDiff } from "@/lib/utils/calculate-set-diff";
+import { confirmSchema } from "../../shared/utils/confirm-schema";
 import { invalidateBillsCache } from "../utils/invalidate-bills-cache";
 import { jsonResult } from "../utils/json-result";
 
@@ -190,6 +193,42 @@ export function registerBillsTools(server: McpServer): void {
       }
       await invalidateBillsCache();
       return jsonResult({ ok: true, added: toAdd, removed: toDelete });
+    }
+  );
+
+  server.registerTool(
+    "duplicate_bill",
+    {
+      title: "施策を複製",
+      description:
+        "指定IDの施策とコンテンツ（ふつう/難しい）を複製し、新しい施策を下書きで作成する。名前に「(複製)」が付き、slug には -copy- と乱数が付く。タグは複製しない。",
+      inputSchema: {
+        billId: z.string().uuid(),
+      },
+    },
+    async ({ billId }) => {
+      const result = await duplicateBillRecord(billId);
+      if (!result.success) {
+        return jsonResult({ ok: false, error: result.error });
+      }
+      return jsonResult({ ok: true, billId: result.data.billId });
+    }
+  );
+
+  server.registerTool(
+    "delete_bill",
+    {
+      title: "施策を削除",
+      description:
+        "指定IDの施策を削除する。取り消せない。コンテンツ・タグの紐づけ・プレビュートークン・チャット履歴も消える。紐づく意見募集は削除されず、施策なしの状態で残る（公開中なら公開のまま）。子の施策は親なしになる。",
+      inputSchema: {
+        billId: z.string().uuid(),
+        confirm: confirmSchema,
+      },
+    },
+    async ({ billId }) => {
+      await deleteBillWithSideEffects(billId);
+      return jsonResult({ ok: true });
     }
   );
 }
