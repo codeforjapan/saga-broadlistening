@@ -1,13 +1,8 @@
-import { getAiModel } from "@mirai-gikai/shared/ai/registry";
-import { PROMPT_VERSION } from "@mirai-gikai/topic-analysis-core/constants";
-import {
-  createVersion,
-  findActiveVersionByInterviewConfig,
-  isStaleActiveVersion,
-  updateVersionStatus,
-} from "@mirai-gikai/topic-analysis-core/repository";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
-import { executeTopicAnalysisJob } from "@/lib/topic-analysis-batch";
+import {
+  dispatchUserTopicAnalysis,
+  type TopicAnalysisStrategy,
+} from "@/features/user-topic-analysis/server/services/dispatch-user-topic-analysis";
 
 export const maxDuration = 60;
 
@@ -26,7 +21,7 @@ export async function POST(request: Request) {
   }
 
   let interviewConfigId: string;
-  let strategy: "full" | "incremental" = "full";
+  let strategy: TopicAnalysisStrategy = "full";
   try {
     const body: unknown = await request.json();
     const obj =
@@ -51,52 +46,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    // 二重起動防止（§5.3）: running/pending があればスキップ。
-    // ただし Batch ジョブが worker 到達前に死んだ等で失効した行は failed に倒し、
-    // 再実行をブロックし続けないようにする（pending/running のままの残骸を自己回復）。
-    const active = await findActiveVersionByInterviewConfig(interviewConfigId);
-    if (active) {
-      if (isStaleActiveVersion(active, Date.now())) {
-        await updateVersionStatus(
-          active.id,
-          "failed",
-          "stale: execution did not start or did not complete in time"
-        );
-      } else {
-        return json({ skipped: true, versionId: active.id, reason: "running" });
-      }
-    }
-
-    // 事前チェックは TOCTOU で破れるため、createVersion は
-    // one_active_version_per_interview_config の一意制約に弾かれたら null を返す。
-    // 同時 POST で負けた側はここでスキップ扱いにする（原子的ガード）。
-    const version = await createVersion({
+    const result = await dispatchUserTopicAnalysis({
       interviewConfigId,
-      trigger: "manual",
-      model: getAiModel("topicAnalysis").modelId,
-      promptVersion: PROMPT_VERSION,
+      strategy,
     });
-    if (!version) {
-      return json({ skipped: true, reason: "running" });
+    switch (result.kind) {
+      case "skipped":
+        return json({
+          skipped: true,
+          ...(result.versionId ? { versionId: result.versionId } : {}),
+          reason: "running",
+        });
+      case "trigger_failed":
+        return json({ error: result.message }, 502);
+      case "started":
+        return json({ versionId: result.versionId });
     }
-
-    try {
-      await executeTopicAnalysisJob([
-        "--mode=analyze",
-        `--interview-config-id=${interviewConfigId}`,
-        `--version-id=${version.id}`,
-        `--strategy=${strategy}`,
-      ]);
-    } catch (triggerError) {
-      // ジョブ起動に失敗した場合は version を failed にして残骸（pending のまま）を防ぐ。
-      const message =
-        triggerError instanceof Error ? triggerError.message : "trigger failed";
-      await updateVersionStatus(version.id, "failed", message);
-      console.error("[UserTopicAnalysis] Failed to trigger job:", triggerError);
-      return json({ error: message }, 502);
-    }
-
-    return json({ versionId: version.id });
   } catch (error) {
     console.error("[UserTopicAnalysis] dispatch failed:", error);
     return json(

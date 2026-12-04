@@ -9,6 +9,7 @@ import { registerInterviewMetricsTools } from "./tools/register-interview-metric
 import { registerPreviewTools } from "./tools/register-preview-tools";
 import { registerTagsTools } from "./tools/register-tags-tools";
 import { registerTopicAnalysisTools } from "./tools/register-topic-analysis-tools";
+import { registerUserTopicAnalysisTools } from "./tools/register-user-topic-analysis-tools";
 import { verifyMcpToken } from "./verify-token";
 
 export function createAdminMcpHandler() {
@@ -19,6 +20,7 @@ export function createAdminMcpHandler() {
       registerPreviewTools(server);
       registerTagsTools(server);
       registerTopicAnalysisTools(server);
+      registerUserTopicAnalysisTools(server);
     },
     {
       serverInfo: {
