@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerUserTopicAnalysisTools } from "../../admin/src/features/mcp/server/tools/register-user-topic-analysis-tools";
 import {
   adminClient,
@@ -10,14 +10,6 @@ import {
   type TestUser,
 } from "../supabase/utils";
 import { createTestRegistry, type TestMcpRegistry } from "./utils";
-
-// revalidatePath はリクエスト外（テスト）では Invariant で throw するため、
-// フレームワーク境界だけ空にする。キャッシュ無効化そのものはここでは検証しない。
-vi.mock("../../admin/node_modules/next/cache", () => ({
-  revalidatePath: () => {},
-  revalidateTag: () => {},
-  unstable_cache: <T>(fn: T) => fn,
-}));
 
 type VersionStatus = "pending" | "running" | "completed" | "failed";
 
@@ -78,6 +70,8 @@ describe("MCP user-topic-analysis tools", () => {
   let registry: TestMcpRegistry;
   let user: TestUser;
   const calls: string[][] = [];
+  // revalidatePath はリクエスト外（テスト）では throw するため、表示の更新は差し替えて呼び出しだけ記録する
+  const revalidatedConfigIds: string[] = [];
   let failNext = false;
   const configIds: string[] = [];
 
@@ -91,6 +85,9 @@ describe("MCP user-topic-analysis tools", () => {
           throw new Error("batch down");
         }
         return { jobId: "fake-job" };
+      },
+      revalidate: async (interviewConfigId) => {
+        revalidatedConfigIds.push(interviewConfigId);
       },
     });
     user = await createTestUser();
@@ -258,6 +255,7 @@ describe("MCP user-topic-analysis tools", () => {
         (data ?? []).map((r) => [r.id, r.is_published])
       );
       expect(published).toEqual({ [v1]: false, [v2]: true });
+      expect(revalidatedConfigIds).toContain(configId);
 
       await registry.callTool("set_user_topic_analysis_version_published", {
         versionId: v2,

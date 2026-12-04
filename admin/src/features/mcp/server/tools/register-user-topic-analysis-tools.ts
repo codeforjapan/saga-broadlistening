@@ -14,6 +14,7 @@ import {
 import { loadUserTopicAnalysisVersion } from "@/features/user-topic-analysis/server/services/load-user-topic-analysis";
 import {
   deleteUserTopicIfLeaf,
+  type ManageDeps,
   setUserTopicAnalysisPublished,
 } from "@/features/user-topic-analysis/server/services/manage-user-topic-analysis";
 import { confirmSchema } from "../../shared/utils/confirm-schema";
@@ -29,11 +30,12 @@ const notFound = () =>
 
 /**
  * ユーザー視点トピック分析（topic_analysis_version 系）のツール。
- * `deps.executeJob` で AWS Batch 起動を差し替えられる（テスト用）。
+ * `deps.executeJob` で AWS Batch 起動を、`deps.revalidate` で表示の更新を
+ * 差し替えられる（テスト用）。
  */
 export function registerUserTopicAnalysisTools(
   server: McpServer,
-  deps: DispatchDeps = {}
+  deps: DispatchDeps & ManageDeps = {}
 ): void {
   server.registerTool(
     "list_user_topic_analysis_versions",
@@ -148,7 +150,11 @@ export function registerUserTopicAnalysisTools(
       },
     },
     async ({ versionId, published }) => {
-      const result = await setUserTopicAnalysisPublished(versionId, published);
+      const result = await setUserTopicAnalysisPublished(
+        versionId,
+        published,
+        deps
+      );
       return jsonResult(result);
     }
   );
@@ -166,7 +172,7 @@ export function registerUserTopicAnalysisTools(
       },
     },
     async ({ topicId, versionId }) => {
-      return jsonResult(await deleteUserTopicIfLeaf(topicId, versionId));
+      return jsonResult(await deleteUserTopicIfLeaf(topicId, versionId, deps));
     }
   );
 }
