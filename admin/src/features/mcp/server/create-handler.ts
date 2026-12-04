@@ -4,21 +4,33 @@ import {
   createMcpHandler,
   experimental_withMcpAuth as withMcpAuth,
 } from "mcp-handler";
+import { registerAiPromptsTools } from "./tools/register-ai-prompts-tools";
 import { registerBillsTools } from "./tools/register-bills-tools";
+import { registerInterviewConfigTools } from "./tools/register-interview-config-tools";
 import { registerInterviewMetricsTools } from "./tools/register-interview-metrics-tools";
+import { registerInterviewReportsTools } from "./tools/register-interview-reports-tools";
 import { registerPreviewTools } from "./tools/register-preview-tools";
+import { registerPublicChatSettingsTools } from "./tools/register-public-chat-settings-tools";
 import { registerTagsTools } from "./tools/register-tags-tools";
 import { registerTopicAnalysisTools } from "./tools/register-topic-analysis-tools";
+import { registerUserTopicAnalysisTools } from "./tools/register-user-topic-analysis-tools";
+import { registerVoiceSummaryTools } from "./tools/register-voice-summary-tools";
 import { verifyMcpToken } from "./verify-token";
 
 export function createAdminMcpHandler() {
   const baseHandler = createMcpHandler(
     (server) => {
+      registerAiPromptsTools(server);
       registerBillsTools(server);
+      registerInterviewConfigTools(server);
       registerInterviewMetricsTools(server);
+      registerInterviewReportsTools(server);
       registerPreviewTools(server);
+      registerPublicChatSettingsTools(server);
       registerTagsTools(server);
       registerTopicAnalysisTools(server);
+      registerUserTopicAnalysisTools(server);
+      registerVoiceSummaryTools(server);
     },
     {
       serverInfo: {

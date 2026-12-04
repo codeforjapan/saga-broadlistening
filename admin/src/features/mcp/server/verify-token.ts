@@ -2,6 +2,7 @@ import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
 import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
+import { parseActorId } from "../shared/utils/parse-actor-id";
 
 const MCP_CLIENT_ID = "mirai-gikai-content-agent";
 
@@ -31,5 +32,19 @@ export async function verifyMcpToken(
     token: bearerToken,
     clientId: MCP_CLIENT_ID,
     scopes: ["bills:write", "tags:write"],
+    extra: { actorId: resolveActorId() },
   };
+}
+
+/**
+ * MCP からの操作を記録するときの管理者 ID。
+ * 設定されているのに UUID でない場合は記録に使わず、ログで知らせる。
+ */
+function resolveActorId(): string | null {
+  const raw = process.env.ADMIN_MCP_ACTOR_ID;
+  const actorId = parseActorId(raw);
+  if (actorId === null && raw?.trim()) {
+    console.error("ADMIN_MCP_ACTOR_ID is not a valid UUID; ignoring it");
+  }
+  return actorId;
 }

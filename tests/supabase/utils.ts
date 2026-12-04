@@ -274,6 +274,34 @@ export async function createTestInterviewConfig(
   return data;
 }
 
+/**
+ * テスト用 interview_questions を作成する。question_order は配列の順に 1 から採番。
+ * 後片付けは意見募集の削除（CASCADE）で行う。
+ */
+export async function createTestInterviewQuestions(
+  interviewConfigId: string,
+  questions: Array<{
+    question: string;
+    follow_up_guide?: string | null;
+    quick_replies?: string[] | null;
+  }>
+) {
+  const { data, error } = await adminClient
+    .from("interview_questions")
+    .insert(
+      questions.map((q, index) => ({
+        interview_config_id: interviewConfigId,
+        question: q.question,
+        follow_up_guide: q.follow_up_guide ?? null,
+        quick_replies: q.quick_replies ?? null,
+        question_order: index + 1,
+      }))
+    )
+    .select();
+  if (error) throw new Error(`interview_questions 作成失敗: ${error.message}`);
+  return data;
+}
+
 /** 施策と意見募集を紐づける */
 export async function linkPolicyToInterviewConfig(
   policyId: string,
