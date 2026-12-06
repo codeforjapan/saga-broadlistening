@@ -194,24 +194,15 @@ describe("MCP voice summary tools", () => {
       });
     });
 
-    it("actor が未設定なら edited_by は null", async () => {
-      const id = await insertSummary("draft");
-
-      const result = await registry.callTool<Result>(
-        "save_voice_summary_draft",
-        { id, contentMd: EDITED_MARKDOWN }
-      );
-
-      expect(result.ok).toBe(true);
-      expect((await findSummary(id)).edited_by).toBeNull();
-    });
-
     it("Markdown の検証エラーが返り、保存されない", async () => {
+      const actor = await createTestAdminUser();
+      userIds.push(actor.id);
       const id = await insertSummary("draft");
 
       const result = await registry.callTool<Result>(
         "save_voice_summary_draft",
-        { id, contentMd: "段落だけで見出しがない" }
+        { id, contentMd: "段落だけで見出しがない" },
+        { actorId: actor.id }
       );
 
       expect(result.ok).toBe(false);
@@ -220,11 +211,14 @@ describe("MCP voice summary tools", () => {
     });
 
     it("下書き以外は保存できない", async () => {
+      const actor = await createTestAdminUser();
+      userIds.push(actor.id);
       const id = await insertSummary("archived");
 
       const result = await registry.callTool<Result>(
         "save_voice_summary_draft",
-        { id, contentMd: EDITED_MARKDOWN }
+        { id, contentMd: EDITED_MARKDOWN },
+        { actorId: actor.id }
       );
 
       expect(result.ok).toBe(false);

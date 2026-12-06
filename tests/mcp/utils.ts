@@ -17,10 +17,10 @@ type RegisteredTool = {
 
 export type CallToolOptions = {
   /**
-   * verifyMcpToken が AuthInfo.extra に載せる操作者 ID。
-   * 省略時は ADMIN_MCP_ACTOR_ID 未設定と同じ（null）。
+   * verifyMcpToken が AuthInfo.extra に載せる操作者（OAuth で許可した管理者）の ID。
+   * 操作者を記録するツール（getActorId を使うもの）では必須。省略すると getActorId がエラーになる。
    */
-  actorId?: string | null;
+  actorId?: string;
 };
 
 export type TestMcpRegistry = {
@@ -81,7 +81,9 @@ export function createTestRegistry(): TestMcpRegistry {
         : input;
 
     const result = await tool.handler(parsed, {
-      authInfo: { extra: { actorId: options.actorId ?? null } },
+      authInfo: {
+        extra: options.actorId ? { actorId: options.actorId } : {},
+      },
     });
     if (!Array.isArray(result.content) || result.content.length !== 1) {
       throw new Error(

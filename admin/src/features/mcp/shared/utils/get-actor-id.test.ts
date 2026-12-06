@@ -6,17 +6,16 @@ describe("getActorId", () => {
     expect(getActorId({ authInfo: { extra: { actorId: "abc" } } })).toBe("abc");
   });
 
-  it("actorId が null なら null", () => {
-    expect(getActorId({ authInfo: { extra: { actorId: null } } })).toBeNull();
+  it("authInfo や extra がなければエラー", () => {
+    expect(() => getActorId(undefined)).toThrow();
+    expect(() => getActorId({})).toThrow();
+    expect(() => getActorId({ authInfo: {} })).toThrow();
   });
 
-  it("authInfo や extra がなければ null", () => {
-    expect(getActorId(undefined)).toBeNull();
-    expect(getActorId({})).toBeNull();
-    expect(getActorId({ authInfo: {} })).toBeNull();
-  });
-
-  it("文字列でない値は null", () => {
-    expect(getActorId({ authInfo: { extra: { actorId: 1 } } })).toBeNull();
+  it("空文字や文字列でない値はエラー", () => {
+    expect(() =>
+      getActorId({ authInfo: { extra: { actorId: "" } } })
+    ).toThrow();
+    expect(() => getActorId({ authInfo: { extra: { actorId: 1 } } })).toThrow();
   });
 });

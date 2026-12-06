@@ -53,7 +53,7 @@ export async function insertVoiceSummary(row: VoiceSummaryInsert) {
 export async function updateVoiceSummaryDraft(params: {
   id: string;
   contentMd: string;
-  editedBy: string | null;
+  editedBy: string;
 }): Promise<boolean> {
   const { data, error } = await createAdminClient()
     .from("theme_voice_summaries")

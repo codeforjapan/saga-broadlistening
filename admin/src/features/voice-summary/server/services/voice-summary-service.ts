@@ -31,7 +31,7 @@ const NOT_FOUND = {
 export async function saveVoiceSummaryDraft(input: {
   id: string;
   contentMd: string;
-  actorId: string | null;
+  actorId: string;
 }): Promise<VoiceSummaryServiceResult> {
   const validation = validateVoiceSummaryMarkdown(input.contentMd);
   if (!validation.ok) {
@@ -106,7 +106,7 @@ export async function unpublishVoiceSummaryById(
 /** 版を複製して下書きを作る（公開中・公開終了の版を直すとき） */
 export async function duplicateVoiceSummary(
   id: string,
-  actorId: string | null
+  actorId: string
 ): Promise<VoiceSummaryServiceResult> {
   const summary = await findVoiceSummaryById(id);
   if (!summary) return NOT_FOUND;

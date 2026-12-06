@@ -16,7 +16,7 @@ export type SetReportVisibilityResult =
 export async function setReportVisibility(params: {
   reportId: string;
   isPublic: boolean;
-  reviewedBy: string | null;
+  reviewedBy: string;
 }): Promise<SetReportVisibilityResult> {
   const { reportId, isPublic, reviewedBy } = params;
 

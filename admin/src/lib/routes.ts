@@ -6,6 +6,8 @@
  * 新しいページを追加したらここにもルートを追加し、テストを通すこと。
  */
 
+import type { OAuthConsentNotice } from "@/features/mcp/shared/utils/oauth-consent";
+
 // ── 静的ルート ──────────────────────────────────────
 export const routes = {
   login: () => "/login" as const,
@@ -23,6 +25,11 @@ export const routes = {
     `/interviews/new?policyId=${policyId}` as const,
   interviewOpinionBackfill: () => "/interview-opinion-backfill" as const,
   userTopicAnalysisAll: () => "/user-topic-analysis" as const,
+  /** admin MCP の OAuth 同意画面。error は理由のコード（OAuthConsentNotice） */
+  oauthConsent: (authorizationId: string, error?: OAuthConsentNotice) =>
+    `/oauth/consent?authorization_id=${encodeURIComponent(authorizationId)}${
+      error ? `&error=${encodeURIComponent(error)}` : ""
+    }` as const,
 
   // ── 意見募集（テーマ単位。施策に紐づかない抽象テーマ型もここで編集する） ──
   interviewEdit: (configId: string) => `/interviews/${configId}/edit` as const,

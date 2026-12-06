@@ -97,8 +97,9 @@ sequenceDiagram
 | `SUPABASE_SECRET_KEY` | Supabase Service Role (Secret) Key | `sbp_...` |
 | `SUPABASE_URL` | APIサーバー用 Supabase URL | `https://<ref>.supabase.co` |
 | `NEXT_PUBLIC_WEB_URL` | Web アプリのルート URL | `https://mirai-gikai.org` |
-| `ADMIN_MCP_TOKEN` | MCP サーバー接続用 Bearer トークン | ランダムな長い文字列 |
-| `ADMIN_MCP_ACTOR_ID` | 任意。MCP からの操作（回答の公開、声のまとめの編集、プロンプトの保存など）を記録する管理者の `auth.users.id`。未設定なら操作者は null で記録する。プロンプトの保存・公開には必須 | 管理者ユーザーの UUID |
+| `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` | 任意。admin MCP の OAuth 同意画面で許可してよい戻り先のオリジン（カンマ区切り、https のみ）。ループバックは設定しなくても許可する | `https://claude.ai` |
+
+admin MCP（`/api/mcp`）は管理者ごとの OAuth 2.1（Supabase Auth）で認証する。Supabase 側で OAuth Server を有効にし、Authorization Path を `/oauth/consent`、動的クライアント登録を有効、JWT の署名鍵を非対称鍵にする。Site URL は web のままでよい（web の `/oauth/consent` が admin に転送する）。詳細は `docs/20261207_0726_admin_MCPの管理者ごとのOAuth認証.md`。
 
 ---
 

@@ -17,9 +17,6 @@ import { getActorId } from "../../shared/utils/get-actor-id";
 import { jsonResult } from "../utils/json-result";
 import { untrustedJsonResult } from "../utils/untrusted-json-result";
 
-const ACTOR_REQUIRED_ERROR =
-  "ADMIN_MCP_ACTOR_ID が未設定のため、プロンプトを保存・公開できません。操作者の管理者ユーザー ID を ADMIN_MCP_ACTOR_ID に設定してください。";
-
 const promptKeySchema = z
   .string()
   .describe(
@@ -94,7 +91,7 @@ export function registerAiPromptsTools(server: McpServer): void {
     {
       title: "AIプロンプトの下書きを保存",
       description:
-        "プロンプトの新しい版を下書きとして保存する。公開版は変わらない（公開は publish_ai_prompt）。本文は必須変数を全て含む必要がある。ADMIN_MCP_ACTOR_ID が未設定だと保存できない。expectedRevision が古いと競合エラー（conflict: true）を返す。",
+        "プロンプトの新しい版を下書きとして保存する。公開版は変わらない（公開は publish_ai_prompt）。本文は必須変数を全て含む必要がある。操作した管理者が作成者として記録される。expectedRevision が古いと競合エラー（conflict: true）を返す。",
       inputSchema: {
         key: promptKeySchema,
         content: z.string().describe("プロンプトの本文"),
@@ -103,11 +100,7 @@ export function registerAiPromptsTools(server: McpServer): void {
       },
     },
     async (args, extra) => {
-      const actorId = getActorId(extra);
-      if (!actorId) {
-        return jsonResult({ ok: false, error: ACTOR_REQUIRED_ERROR });
-      }
-      const result = await savePromptDraft(args, actorId);
+      const result = await savePromptDraft(args, getActorId(extra));
       return result.success
         ? untrustedJsonResult({ ok: true, ...result })
         : jsonResult({ ok: false, ...result });
@@ -119,7 +112,7 @@ export function registerAiPromptsTools(server: McpServer): void {
     {
       title: "AIプロンプトの版を公開",
       description:
-        "指定した版を公開版にする。公開中のチャット・インタビューの振る舞いがすぐ変わる。公開前に preview_ai_prompt で内容を確認すること。ADMIN_MCP_ACTOR_ID が未設定だと公開できない。expectedRevision が古いと競合エラー（conflict: true）を返す。",
+        "指定した版を公開版にする。公開中のチャット・インタビューの振る舞いがすぐ変わる。公開前に preview_ai_prompt で内容を確認すること。操作した管理者が監査ログに記録される。expectedRevision が古いと競合エラー（conflict: true）を返す。",
       inputSchema: {
         key: promptKeySchema,
         versionId: z
@@ -130,11 +123,7 @@ export function registerAiPromptsTools(server: McpServer): void {
       },
     },
     async (args, extra) => {
-      const actorId = getActorId(extra);
-      if (!actorId) {
-        return jsonResult({ ok: false, error: ACTOR_REQUIRED_ERROR });
-      }
-      const result = await publishPromptDraft(args, actorId);
+      const result = await publishPromptDraft(args, getActorId(extra));
       return jsonResult(
         result.success ? { ok: true, ...result } : { ok: false, ...result }
       );

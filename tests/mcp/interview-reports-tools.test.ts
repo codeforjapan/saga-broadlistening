@@ -122,15 +122,11 @@ describe("MCP interview reports tools", () => {
   });
 
   describe("update_report_visibility", () => {
-    it("actor を reviewed_by に記録し、未設定なら null になる", async () => {
+    it("actor を reviewed_by に記録する", async () => {
       const config = await setup();
       const admin = await createTestAdminUser();
       userIds.push(admin.id);
       const a = await createTestOpinion(
-        (await createTestSession(config.id, null)).id,
-        { is_public_by_user: true }
-      );
-      const b = await createTestOpinion(
         (await createTestSession(config.id, null)).id,
         { is_public_by_user: true }
       );
@@ -145,16 +141,12 @@ describe("MCP interview reports tools", () => {
       expect(rowA.reviewed_by).toBe(admin.id);
       expect(rowA.is_public_by_admin).toBe(true);
       expect(rowA.review_status).toBe("published");
-
-      await registry.callTool("update_report_visibility", {
-        reportId: b.id,
-        isPublic: true,
-      });
-      expect((await fetchOpinion(b.id)).reviewed_by).toBeNull();
     });
 
     it("本人が非公開にしている回答は公開できない", async () => {
       const config = await setup();
+      const admin = await createTestAdminUser();
+      userIds.push(admin.id);
       const opinion = await createTestOpinion(
         (await createTestSession(config.id, null)).id,
         { is_public_by_user: false }
@@ -162,7 +154,8 @@ describe("MCP interview reports tools", () => {
 
       const result = await registry.callTool<{ ok: boolean; error?: string }>(
         "update_report_visibility",
-        { reportId: opinion.id, isPublic: true }
+        { reportId: opinion.id, isPublic: true },
+        { actorId: admin.id }
       );
       expect(result.ok).toBe(false);
       expect(result.error).toContain("ユーザーが非公開");
@@ -250,27 +243,6 @@ describe("MCP interview reports tools", () => {
         filter
       );
       expect(after.count).toBe(0);
-    });
-
-    it("actor 未設定なら reviewed_by は null", async () => {
-      const config = await setup();
-      const o = await createTestOpinion(
-        (await createTestSession(config.id, null)).id,
-        {
-          is_public_by_user: true,
-          moderation_score: 10,
-          content_richness: { total: 80 },
-        }
-      );
-      await registry.callTool("bulk_publish_reports", {
-        configId: config.id,
-        maxModerationScore: 30,
-        minContentRichness: 50,
-        expectedCount: 1,
-      });
-      const row = await fetchOpinion(o.id);
-      expect(row.review_status).toBe("published");
-      expect(row.reviewed_by).toBeNull();
     });
   });
 

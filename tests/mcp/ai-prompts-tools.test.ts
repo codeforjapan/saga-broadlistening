@@ -112,22 +112,6 @@ describe("MCP ai prompts tools", () => {
   });
 
   describe("save_ai_prompt", () => {
-    it("actor が未設定だと保存せずエラーを返す", async () => {
-      const before = await getState();
-      const result = await registry.callTool<MutationResult>("save_ai_prompt", {
-        key: KEY,
-        content: before.prompt.defaultContent,
-        changeNote: "mcp test",
-        expectedRevision: before.prompt.revision,
-      });
-
-      expect(result.ok).toBe(false);
-      expect(result.error).toContain("ADMIN_MCP_ACTOR_ID");
-      const after = await getState();
-      expect(after.prompt.revision).toBe(before.prompt.revision);
-      expect(after.prompt.versions).toHaveLength(before.prompt.versions.length);
-    });
-
     it("actor を created_by と audit_logs.actor_id に記録し、公開版は変えない", async () => {
       const before = await getState();
 
@@ -179,21 +163,6 @@ describe("MCP ai prompts tools", () => {
   });
 
   describe("publish_ai_prompt", () => {
-    it("actor が未設定だと公開せずエラーを返す", async () => {
-      const result = await registry.callTool<MutationResult>(
-        "publish_ai_prompt",
-        {
-          key: KEY,
-          versionId: "00000000-0000-4000-8000-000000000000",
-          changeNote: "mcp test",
-          expectedRevision: original.revision,
-        }
-      );
-
-      expect(result.ok).toBe(false);
-      expect(result.error).toContain("ADMIN_MCP_ACTOR_ID");
-    });
-
     it("保存した版を公開し、audit_logs に actor を記録する", async () => {
       const before = await getState();
       const saved = await registry.callTool<MutationResult>(

@@ -511,7 +511,7 @@ export async function findQuestionAnswerCounts(configId: string) {
 export async function updateReportVisibility(
   reportId: string,
   isPublic: boolean,
-  reviewedBy: string | null
+  reviewedBy: string
 ): Promise<void> {
   const supabase = createAdminClient();
 
@@ -721,14 +721,14 @@ export type BulkPublishFilter = {
 
 /** 一括公開の条件に合う回答を管理者公開にし、公開した件数を返す */
 export async function bulkPublishOpinions(
-  params: BulkPublishFilter & { reviewedBy: string | null }
+  params: BulkPublishFilter & { reviewedBy: string }
 ): Promise<number> {
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("bulk_publish_opinions", {
     p_config_id: params.configId,
     p_max_moderation_score: params.maxModerationScore,
     p_min_content_richness: params.minContentRichness,
-    p_reviewed_by: params.reviewedBy ?? undefined,
+    p_reviewed_by: params.reviewedBy,
   });
 
   if (error) {

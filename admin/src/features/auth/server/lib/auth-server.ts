@@ -1,3 +1,4 @@
+import { getDashboardSessionUser } from "@/lib/auth/dashboard-session";
 import { checkAdminPermission } from "@/lib/auth/permissions";
 import { createAuthClient } from "@/lib/supabase/auth";
 
@@ -7,14 +8,21 @@ import { createAuthClient } from "@/lib/supabase/auth";
  */
 export async function getCurrentAdmin() {
   const authClient = await createAuthClient();
-  const res = await authClient.getUser();
-  const user = res.data.user;
+  const user = await getDashboardSessionUser(authClient);
+  return user && checkAdminPermission(user) ? user : null;
+}
 
-  if (!user || !checkAdminPermission(user)) {
-    return null;
-  }
-
-  return user;
+/**
+ * 管理者のセッションのアクセストークンを返す（Supabase Auth の API を本人として呼ぶとき用）。
+ * 管理者でなければエラー、セッションがなければ null。
+ */
+export async function requireAdminAccessToken(): Promise<string | null> {
+  await requireAdmin();
+  const authClient = await createAuthClient();
+  const {
+    data: { session },
+  } = await authClient.getSession();
+  return session?.access_token ?? null;
 }
 
 /**
