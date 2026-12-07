@@ -1,4 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
+import {
+  LOGIN_NEXT_COOKIE,
+  safeNextPath,
+} from "@/features/auth/shared/utils/safe-next-path";
 import { checkAdminPermission } from "@/lib/auth/permissions";
 import { routes } from "@/lib/routes";
 import { createAuthClient } from "@/lib/supabase/auth";
@@ -32,5 +36,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.redirect(`${origin}${routes.bills()}`);
+  // Google ログインの前に預けた戻り先（OAuth の同意画面など）があればそこへ戻す
+  // request.cookies は値を URL デコード済みで返す
+  const next = safeNextPath(request.cookies.get(LOGIN_NEXT_COOKIE)?.value);
+  const response = NextResponse.redirect(`${origin}${next ?? routes.bills()}`);
+  response.cookies.delete(LOGIN_NEXT_COOKIE);
+  return response;
 }

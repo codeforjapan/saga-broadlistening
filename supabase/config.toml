@@ -257,6 +257,15 @@ max_frequency = "5s"
 # enroll_enabled = true
 # verify_enabled = true
 
+# Supabase Auth を OAuth 2.1 の認可サーバーとして使う（admin MCP の管理者ごとの認証）。
+# 同意画面は site_url + authorization_url_path に開く。site_url は web なので、
+# web の /oauth/consent が admin の同意画面へ転送する。
+# MCP クライアント（Claude Code など）が自分で登録できるよう、動的クライアント登録を有効にする。
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `slack`, `spotify`, `workos`, `zoom`.

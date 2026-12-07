@@ -1,12 +1,6 @@
 import "server-only";
 
 import { VOICE_SUMMARY_LABEL } from "@mirai-gikai/branding/site";
-import { countPublicOpinionsByInterviewConfigId } from "@mirai-gikai/shared/report-publication/count-public-reports";
-import {
-  canGenerateVoiceSummary,
-  MIN_OPINIONS_FOR_VOICE_SUMMARY,
-} from "@mirai-gikai/shared/voice-summary/threshold";
-import { findInterviewConfigNameById } from "@mirai-gikai/topic-analysis-core/repository";
 import { AlertTriangle } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -22,10 +16,7 @@ import {
   toVoiceSummaryStatus,
   VOICE_SUMMARY_STATUS_LABELS,
 } from "../../shared/utils/voice-summary-status";
-import {
-  findPublishedAnalysisVersionId,
-  listVoiceSummaries,
-} from "../repositories/voice-summary-repository";
+import { loadVoiceSummaryOverview } from "../loaders/load-voice-summary-overview";
 import { VoiceSummaryHistoryTable } from "./voice-summary-history-table";
 
 /**
@@ -40,23 +31,12 @@ export async function VoiceSummaryPage({
   summaryId?: string;
 }) {
   await requireAdmin();
-  const [configName, summaries, publishedAnalysisVersionId, opinionCount] =
-    await Promise.all([
-      findInterviewConfigNameById(interviewConfigId),
-      listVoiceSummaries(interviewConfigId),
-      findPublishedAnalysisVersionId(interviewConfigId),
-      countPublicOpinionsByInterviewConfigId(interviewConfigId),
-    ]);
-
-  if (configName === null) {
+  const overview = await loadVoiceSummaryOverview(interviewConfigId);
+  if (overview === null) {
     notFound();
   }
-
-  const disabledReason = !canGenerateVoiceSummary(opinionCount)
-    ? `公開された意見が${MIN_OPINIONS_FOR_VOICE_SUMMARY}件以上あるテーマで生成できます（現在${opinionCount}件）。少ない件数でまとめると内容を盛っているように見えるためです`
-    : publishedAnalysisVersionId === null
-      ? "公開中のトピック分析がありません。先にトピック分析を公開してください"
-      : null;
+  const { configName, summaries, publishedAnalysisVersionId, disabledReason } =
+    overview;
   const selected = selectVoiceSummary(summaries, summaryId);
 
   return (

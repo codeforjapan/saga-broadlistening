@@ -17,12 +17,17 @@ import {
 import { Input } from "@/components/ui/input";
 
 import { type LoginFormData, loginSchema } from "../../shared/types";
+import {
+  LOGIN_NEXT_PARAM,
+  safeNextPath,
+} from "../../shared/utils/safe-next-path";
 import { useLogin } from "../hooks/use-login";
 import { signInWithGoogle } from "../lib/auth-client";
 
 export function LoginForm() {
   const searchParams = useSearchParams();
-  const { login, isLoading, error } = useLogin();
+  const nextPath = safeNextPath(searchParams.get(LOGIN_NEXT_PARAM));
+  const { login, isLoading, error } = useLogin(nextPath);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
 
@@ -44,7 +49,7 @@ export function LoginForm() {
     try {
       setGoogleError(null);
       setIsGoogleLoading(true);
-      await signInWithGoogle();
+      await signInWithGoogle(nextPath);
     } catch (err) {
       setGoogleError(
         err instanceof Error ? err.message : "Googleログインに失敗しました。"

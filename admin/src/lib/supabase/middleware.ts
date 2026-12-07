@@ -1,6 +1,7 @@
 import type { Database } from "@mirai-gikai/supabase";
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { getDashboardSessionUser } from "../auth/dashboard-session";
 import { env } from "../env";
 
 export async function updateSession(request: NextRequest) {
@@ -35,10 +36,8 @@ export async function updateSession(request: NextRequest) {
   // supabase.auth.getUser(). A simple mistake could make it very hard to debug
   // issues with users being randomly logged out.
 
-  // IMPORTANT: DO NOT REMOVE auth.getUser()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // IMPORTANT: DO NOT REMOVE auth.getUser()（getDashboardSessionUser の中で呼ぶ）
+  const user = await getDashboardSessionUser(supabase.auth);
 
   return { supabaseResponse, user };
 }

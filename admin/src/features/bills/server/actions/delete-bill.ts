@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import { getErrorMessage } from "@/lib/utils/get-error-message";
-import { deleteBillById } from "../repositories/bill-repository";
+import { deleteBillWithSideEffects } from "../services/delete-bill";
 
 export async function deleteBill(id: string) {
   try {
     await requireAdmin();
 
     // 施策を削除
-    await deleteBillById(id);
+    await deleteBillWithSideEffects(id);
 
     // キャッシュをリフレッシュ
     revalidatePath("/bills");

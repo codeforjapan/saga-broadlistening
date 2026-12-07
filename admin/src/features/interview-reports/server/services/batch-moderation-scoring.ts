@@ -2,7 +2,10 @@ import "server-only";
 
 import { getAiModel } from "@mirai-gikai/shared/ai/registry";
 import { buildModerationPrompt } from "@mirai-gikai/shared/moderation/build-prompt";
-import { moderationResultSchema } from "@mirai-gikai/shared/moderation/schemas";
+import {
+  type ModerationResult,
+  moderationResultSchema,
+} from "@mirai-gikai/shared/moderation/schemas";
 import { generateObject } from "ai";
 import {
   findInterviewMessagesBySessionId,
@@ -16,6 +19,24 @@ export type BatchModerationResult = {
   failed: number;
 };
 
+/** モデレーション評価の LLM 呼び出し。テストでは Fake に差し替える */
+export type ScoreModerationFn = (prompt: {
+  system: string;
+  user: string;
+}) => Promise<ModerationResult>;
+
+export type ModerationScoringDeps = { score?: ScoreModerationFn };
+
+const defaultScoreModeration: ScoreModerationFn = async ({ system, user }) => {
+  const { object } = await generateObject({
+    ...getAiModel("moderation"),
+    schema: moderationResultSchema,
+    system,
+    messages: [{ role: "user", content: user }],
+  });
+  return object;
+};
+
 const MODERATION_MAX_CONCURRENCY = 20;
 
 /**
@@ -25,7 +46,8 @@ const MODERATION_MAX_CONCURRENCY = 20;
  * クライアントからの入力には依存しない。
  */
 export async function runSingleModerationScoring(
-  reportId: string
+  reportId: string,
+  deps: ModerationScoringDeps = {}
 ): Promise<{ score: number }> {
   const report = await findReportForModerationScoringById(reportId);
 
@@ -46,11 +68,9 @@ export async function runSingleModerationScoring(
     messages: messages.map((m) => ({ role: m.role, content: m.content })),
   });
 
-  const { object } = await generateObject({
-    ...getAiModel("moderation"),
-    schema: moderationResultSchema,
+  const object = await (deps.score ?? defaultScoreModeration)({
     system,
-    messages: [{ role: "user", content: user }],
+    user,
   });
 
   await updateModerationScore(reportId, {
@@ -69,7 +89,8 @@ export async function runSingleModerationScoring(
  * MODERATION_MAX_CONCURRENCY 件ずつ並列処理し、全件完了後に結果を返す。
  */
 export async function runBatchModerationScoringChunk(
-  reportIds: string[]
+  reportIds: string[],
+  deps: ModerationScoringDeps = {}
 ): Promise<BatchModerationResult> {
   const result: BatchModerationResult = {
     total: reportIds.length,
@@ -80,7 +101,7 @@ export async function runBatchModerationScoringChunk(
   for (let i = 0; i < reportIds.length; i += MODERATION_MAX_CONCURRENCY) {
     const concurrent = reportIds.slice(i, i + MODERATION_MAX_CONCURRENCY);
     const results = await Promise.allSettled(
-      concurrent.map((id) => runSingleModerationScoring(id))
+      concurrent.map((id) => runSingleModerationScoring(id, deps))
     );
 
     for (const r of results) {

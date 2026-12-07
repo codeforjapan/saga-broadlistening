@@ -37,6 +37,10 @@ export const env = {
   // /api/tests/* を管理者ログイン無しでcurl等から叩くための共有シークレット。
   // @/lib/require-secret-header 参照。
   apiTestSecretToken: process.env.API_TEST_SECRET_TOKEN,
+  // admin MCP の OAuth 同意画面で許可してよい戻り先のオリジン（カンマ区切り）。
+  // ループバックは設定しなくても許可する（features/mcp/shared/utils/oauth-consent 参照）。
+  mcpOAuthAllowedRedirectOrigins:
+    process.env.ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS,
   // Vercel OIDC Federation経由でAWS（Bedrock呼び出し・トピック分析workerのBatch起動）を
   // 呼ぶための設定。roleArnが未設定の場合はローカル開発とみなし ~/.aws の資格情報を使う
   // （@/lib/aws-credentials 参照）。

@@ -15,14 +15,27 @@ type RegisteredTool = {
   handler: ToolHandler;
 };
 
+export type CallToolOptions = {
+  /**
+   * verifyMcpToken が AuthInfo.extra に載せる操作者（OAuth で許可した管理者）の ID。
+   * 操作者を記録するツール（getActorId を使うもの）では必須。省略すると getActorId がエラーになる。
+   */
+  actorId?: string;
+};
+
 export type TestMcpRegistry = {
   asMcpServer(): McpServer;
   callTool<T = unknown>(
     name: string,
-    input?: Record<string, unknown>
+    input?: Record<string, unknown>,
+    options?: CallToolOptions
   ): Promise<T>;
   /** ツール結果のテキストを加工せず返す（untrusted-user-data ブロックの検証用）。 */
-  callToolRaw(name: string, input?: Record<string, unknown>): Promise<string>;
+  callToolRaw(
+    name: string,
+    input?: Record<string, unknown>,
+    options?: CallToolOptions
+  ): Promise<string>;
   hasTool(name: string): boolean;
   toolNames(): string[];
 };
@@ -54,7 +67,8 @@ export function createTestRegistry(): TestMcpRegistry {
 
   async function callToolText(
     name: string,
-    input: Record<string, unknown>
+    input: Record<string, unknown>,
+    options: CallToolOptions
   ): Promise<string> {
     const tool = tools.get(name);
     if (!tool) {
@@ -66,7 +80,11 @@ export function createTestRegistry(): TestMcpRegistry {
         ? z.object(tool.inputSchema).parse(input)
         : input;
 
-    const result = await tool.handler(parsed, {});
+    const result = await tool.handler(parsed, {
+      authInfo: {
+        extra: options.actorId ? { actorId: options.actorId } : {},
+      },
+    });
     if (!Array.isArray(result.content) || result.content.length !== 1) {
       throw new Error(
         `MCP tool ${name} must return exactly one content entry (got ${result.content?.length ?? 0})`
@@ -85,13 +103,18 @@ export function createTestRegistry(): TestMcpRegistry {
     },
     async callTool<T = unknown>(
       name: string,
-      input: Record<string, unknown> = {}
+      input: Record<string, unknown> = {},
+      options: CallToolOptions = {}
     ) {
-      const text = await callToolText(name, input);
+      const text = await callToolText(name, input, options);
       return JSON.parse(unwrapUntrustedData(text) ?? text) as T;
     },
-    async callToolRaw(name: string, input: Record<string, unknown> = {}) {
-      return await callToolText(name, input);
+    async callToolRaw(
+      name: string,
+      input: Record<string, unknown> = {},
+      options: CallToolOptions = {}
+    ) {
+      return await callToolText(name, input, options);
     },
     hasTool(name: string) {
       return tools.has(name);

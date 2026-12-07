@@ -1,11 +1,7 @@
 import "server-only";
 
 import { VOICE_SUMMARY_LABEL } from "@mirai-gikai/branding/site";
-import {
-  findInterviewConfigNameById,
-  getLeafTopicsWithOpinions,
-  listVersionsByInterviewConfig,
-} from "@mirai-gikai/topic-analysis-core/repository";
+import { findInterviewConfigNameById } from "@mirai-gikai/topic-analysis-core/repository";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +9,7 @@ import { routes } from "@/lib/routes";
 import { DeleteTopicButton } from "../../client/components/delete-topic-button";
 import { PublishToggleButton } from "../../client/components/publish-toggle-button";
 import { RunAnalysisButton } from "../../client/components/run-analysis-button";
+import { loadUserTopicAnalysis } from "../services/load-user-topic-analysis";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "待機中",
@@ -35,28 +32,17 @@ export async function UserTopicAnalysisPage({
 }) {
   // 見出しに出すのはテーマ名だけなので、紐づく施策本文まで引く
   // fetchInterviewConfigContext は使わない。
-  const [configName, versions] = await Promise.all([
-    findInterviewConfigNameById(interviewConfigId),
-    listVersionsByInterviewConfig(interviewConfigId),
-  ]);
+  const [configName, { versions, latestCompleted, topics }] = await Promise.all(
+    [
+      findInterviewConfigNameById(interviewConfigId),
+      loadUserTopicAnalysis(interviewConfigId),
+    ]
+  );
 
   // 存在しないテーマのURLを直接叩かれた場合（名前が引けない）は404にする。
   if (configName === null) {
     notFound();
   }
-
-  const latestCompleted = versions.find((v) => v.status === "completed");
-  // 大トピックは意見を直接持たないので、階層UIを持たないこの画面では葉だけを出す。
-  // 混ぜると「0件」の空カードが削除ボタン付きで並び、しかも親を削除すると
-  // ON DELETE CASCADE で配下の中トピックごと消える。階層表示は Phase 3 で作る。
-  // sort_order は2階層化で「大トピック → 配下の中トピック」の深さ優先順になった。
-  // この画面は階層を持たないフラット表示なので、件数降順に並べ直す（公開側と同じ）。
-  const topics = latestCompleted
-    ? [...(await getLeafTopicsWithOpinions(latestCompleted.id))].sort(
-        (a, b) =>
-          (b.topic_opinion?.length ?? 0) - (a.topic_opinion?.length ?? 0)
-      )
-    : [];
 
   return (
     <div>

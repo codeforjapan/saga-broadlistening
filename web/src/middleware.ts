@@ -30,6 +30,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // admin MCP の OAuth 同意画面への転送。admin へリダイレクトするだけなので、
+  // セッション更新や Basic 認証をかけない（admin 側でログインを求める）
+  if (request.nextUrl.pathname === "/oauth/consent") {
+    return NextResponse.next();
+  }
+
   // Supabaseセッションをリフレッシュ（トークン期限切れ時に自動更新）
   const response = await updateSupabaseSession(request);
 

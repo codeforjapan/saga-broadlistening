@@ -7,6 +7,7 @@ import {
   createTestPolicy,
   createTestPolicyContent,
   createTestPolicyTag,
+  createTestPolicyWithConfig,
   createTestTag,
 } from "../supabase/utils";
 import { createTestRegistry, type TestMcpRegistry } from "./utils";
@@ -410,6 +411,132 @@ describe("MCP bills tools", () => {
     });
   });
 
+  describe("duplicate_bill", () => {
+    it("施策とコンテンツを下書きとして複製する", async () => {
+      const policy = await createTestPolicy({
+        publish_status: "published",
+        published_at: new Date().toISOString(),
+      });
+      policyIds.push(policy.id);
+      await createTestPolicyContent(policy.id, {
+        difficulty_level: "normal",
+        title: "ふつうのタイトル",
+      });
+      await createTestPolicyContent(policy.id, {
+        difficulty_level: "hard",
+        title: "難しいタイトル",
+      });
+
+      const result = await registry.callTool<{ ok: boolean; billId: string }>(
+        "duplicate_bill",
+        { billId: policy.id }
+      );
+      expect(result.ok).toBe(true);
+      policyIds.push(result.billId);
+
+      const { data: copy } = await adminClient
+        .from("policies")
+        .select("name, slug, publish_status, published_at")
+        .eq("id", result.billId)
+        .single();
+      expect(copy?.name).toBe(`${policy.name} (複製)`);
+      expect(copy?.slug).toMatch(
+        new RegExp(`^${policy.slug}-copy-[0-9a-f]{8}$`)
+      );
+      expect(copy?.publish_status).toBe("draft");
+      expect(copy?.published_at).toBeNull();
+
+      const { data: contents } = await adminClient
+        .from("policy_contents")
+        .select("difficulty_level, title")
+        .eq("policy_id", result.billId);
+      expect(contents).toHaveLength(2);
+      expect(contents).toEqual(
+        expect.arrayContaining([
+          { difficulty_level: "normal", title: "ふつうのタイトル" },
+          { difficulty_level: "hard", title: "難しいタイトル" },
+        ])
+      );
+    });
+
+    it("存在しない施策ならエラーを返す", async () => {
+      const result = await registry.callTool<{ ok: boolean; error?: string }>(
+        "duplicate_bill",
+        { billId: "00000000-0000-0000-0000-000000000000" }
+      );
+      expect(result).toEqual({ ok: false, error: "元の施策が見つかりません" });
+    });
+  });
+
+  describe("delete_bill", () => {
+    it("施策とコンテンツ・タグの紐づけを削除する", async () => {
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+      await createTestPolicyContent(policy.id);
+      const tag = await createTestTag();
+      tagIds.push(tag.id);
+      await createTestPolicyTag(policy.id, tag.id);
+
+      const result = await registry.callTool<{ ok: boolean }>("delete_bill", {
+        billId: policy.id,
+        confirm: true,
+      });
+      expect(result.ok).toBe(true);
+
+      const { data: policies } = await adminClient
+        .from("policies")
+        .select("id")
+        .eq("id", policy.id);
+      expect(policies).toEqual([]);
+      const { data: contents } = await adminClient
+        .from("policy_contents")
+        .select("id")
+        .eq("policy_id", policy.id);
+      expect(contents).toEqual([]);
+      const { data: links } = await adminClient
+        .from("policies_tags")
+        .select("tag_id")
+        .eq("policy_id", policy.id);
+      expect(links).toEqual([]);
+    });
+
+    it("紐づく意見募集は削除されずに残る", async () => {
+      const { policy, config, cleanup } = await createTestPolicyWithConfig();
+      try {
+        await registry.callTool("delete_bill", {
+          billId: policy.id,
+          confirm: true,
+        });
+
+        const { data } = await adminClient
+          .from("interview_configs")
+          .select("id")
+          .eq("id", config.id);
+        expect(data).toEqual([{ id: config.id }]);
+      } finally {
+        await cleanup();
+      }
+    });
+
+    it("confirm がなければ削除しない", async () => {
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+
+      await expect(
+        registry.callTool("delete_bill", { billId: policy.id })
+      ).rejects.toThrow();
+      await expect(
+        registry.callTool("delete_bill", { billId: policy.id, confirm: false })
+      ).rejects.toThrow();
+
+      const { data } = await adminClient
+        .from("policies")
+        .select("id")
+        .eq("id", policy.id);
+      expect(data).toEqual([{ id: policy.id }]);
+    });
+  });
+
   it("登録されているツール名が想定通り", () => {
     expect(registry.toolNames().sort()).toEqual(
       [
@@ -421,6 +548,8 @@ describe("MCP bills tools", () => {
         "update_bill_publish_status",
         "update_bill_contents",
         "update_bill_tags",
+        "duplicate_bill",
+        "delete_bill",
       ].sort()
     );
   });
