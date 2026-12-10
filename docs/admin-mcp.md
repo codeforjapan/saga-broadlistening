@@ -51,12 +51,11 @@ admin に `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS=https://claude.ai` が必要
 
 ### 環境変数
 
-どちらも秘密の値ではない。Secret（Vercel の Sensitive）にはせず、値が見える普通の変数として登録する。
+秘密の値ではないので、Vercel の Sensitive にはせず、値が見える普通の変数として登録する。
 
-| 名前 | 置き場所 | 読むもの | 必須 | 内容 |
-| --- | --- | --- | --- | --- |
-| `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` | Vercel の admin プロジェクトの Environment Variables（develop は Preview のブランチ `develop`、本番は Production） | admin（同意画面） | claude.ai / Claude Tag を使うとき | 同意画面で「許可」してよい戻り先のオリジン。変えたら admin を再デプロイする |
-| `SUPABASE_AUTH_SITE_URL` | GitHub の environment（staging / Production）の Variable | デプロイの `supabase config push` | はい（未設定だとデプロイが止まる） | Supabase の Site URL。その環境の admin の URL（[Supabase](#supabase) を参照） |
+| 名前 | 置き場所 | 必須 | 内容 |
+| --- | --- | --- | --- |
+| `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` | Vercel の admin プロジェクトの Environment Variables（develop は Preview のブランチ `develop`、本番は Production） | claude.ai / Claude Tag を使うとき | 同意画面で「許可」してよい戻り先のオリジン。変えたら admin を再デプロイする |
 
 `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` の決まり:
 
@@ -71,7 +70,7 @@ admin に `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS=https://claude.ai` が必要
 
 - OAuth Server を有効にし、Authorization Path を `/oauth/consent`、動的クライアント登録を有効にする。`supabase/config.toml` の `[auth.oauth_server]` にあり、デプロイの `supabase config push` で反映される。
 - Site URL は、`/oauth/consent` を持つアプリ（admin、または admin に転送する web）を指す。web を指すときは、web の `ADMIN_URL` が admin を指していること。
-- `supabase/config.toml` の `site_url` はローカル用。staging と本番では、デプロイの `supabase config push` が GitHub の environment（staging / Production）の Variable `SUPABASE_AUTH_SITE_URL`（その環境の admin の URL）で上書きする。Supabase の画面で直接変えても、次のデプロイでこの値に戻る。admin の URL が変わったら Variable を変えて再デプロイする。
+- Site URL は Supabase の画面（Authentication → URL Configuration）で、環境ごとに設定する（staging は develop の admin の URL）。`supabase/config.toml` には書かないので、デプロイの `config push` や Supabase の GitHub 連携に上書きされない。admin の URL が変わったら、画面で直す。
 - JWT の署名鍵は非対称鍵（ES256 / RS256）を勧める。対称鍵（HS256）でも動くが、トークンを確かめるたびに Supabase に問い合わせる。
 
 ## ツール
@@ -186,6 +185,6 @@ admin に `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS=https://claude.ai` が必要
 ## 困ったとき
 
 - **同意画面に「許可」が出ない**: 戻り先が許可されていない。画面に出ている戻り先のオリジンを `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` に足して再デプロイする（信頼できるサービスの場合だけ）。
-- **ブラウザが localhost や別のサイトに飛ぶ**: Supabase の Site URL が `/oauth/consent` を持つアプリを指していない。GitHub の environment の Variable `SUPABASE_AUTH_SITE_URL` を確かめて、再デプロイする。
+- **ブラウザが localhost や別のサイトに飛ぶ**: Supabase の Site URL が `/oauth/consent` を持つアプリを指していない。Supabase の画面（Authentication → URL Configuration）で Site URL を直す。`supabase/config.toml` に `site_url` が書かれていたら消す（書くとデプロイのたびに上書きされる）。
 - **同意画面に「認可リクエストが見つからないか、期限が切れています」と出る**: 認可リクエストの期限切れか、Supabase の OAuth Server が無効。クライアントからもう一度接続する。
 - **ツールを呼ぶと 401**: トークンの期限切れで更新に失敗した、管理者権限が外れた、またはアカウントが停止された。クライアントから再認証する。

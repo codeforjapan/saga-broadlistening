@@ -115,10 +115,10 @@ file_size_limit = "50MiB"
 
 [auth]
 enabled = true
-# The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
-# in emails.
-# ローカル用の値。デプロイの config push では GitHub の environment の Variable SUPABASE_AUTH_SITE_URL（環境ごとの admin の URL）で上書きする。
-site_url = "http://127.0.0.1:3000"
+# site_url（Site URL）はここに書かない。staging と本番の値は各 Supabase プロジェクトの画面
+# （Authentication → URL Configuration）で決める。書くと config push と Supabase の GitHub 連携が
+# 毎回この値で上書きし、OAuth の同意画面やメールのリンクがローカルに飛ぶ。
+# ローカルは CLI の既定値（http://127.0.0.1:3000）になる。
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3001/api/auth/callback", "http://localhost:3001/api/auth/callback", "env(ADMIN_AUTH_CALLBACK_URL)"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
