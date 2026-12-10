@@ -66,6 +66,7 @@ admin に `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS=https://claude.ai` が必要
 
 - OAuth Server を有効にし、Authorization Path を `/oauth/consent`、動的クライアント登録を有効にする。`supabase/config.toml` の `[auth.oauth_server]` にあり、デプロイの `supabase config push` で反映される。
 - Site URL は、`/oauth/consent` を持つアプリ（admin、または admin に転送する web）を指す。web を指すときは、web の `ADMIN_URL` が admin を指していること。
+- `supabase/config.toml` の `site_url` はローカル用。staging と本番では、デプロイの `supabase config push` が `.github/workflows/deploy.yml` の `SUPABASE_AUTH_SITE_URL`（環境ごとの admin の URL）で上書きする。Supabase の画面で直接変えても、次のデプロイでこの値に戻る。admin の URL が変わったら `deploy.yml` を直す。
 - JWT の署名鍵は非対称鍵（ES256 / RS256）を勧める。対称鍵（HS256）でも動くが、トークンを確かめるたびに Supabase に問い合わせる。
 
 ## ツール
@@ -180,6 +181,6 @@ admin に `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS=https://claude.ai` が必要
 ## 困ったとき
 
 - **同意画面に「許可」が出ない**: 戻り先が許可されていない。画面に出ている戻り先のオリジンを `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` に足して再デプロイする（信頼できるサービスの場合だけ）。
-- **ブラウザが localhost や別のサイトに飛ぶ**: Supabase の Site URL が `/oauth/consent` を持つアプリを指していない。
+- **ブラウザが localhost や別のサイトに飛ぶ**: Supabase の Site URL が `/oauth/consent` を持つアプリを指していない。`deploy.yml` の `SUPABASE_AUTH_SITE_URL` を確かめて、再デプロイする。
 - **同意画面に「認可リクエストが見つからないか、期限が切れています」と出る**: 認可リクエストの期限切れか、Supabase の OAuth Server が無効。クライアントからもう一度接続する。
 - **ツールを呼ぶと 401**: トークンの期限切れで更新に失敗した、管理者権限が外れた、またはアカウントが停止された。クライアントから再認証する。

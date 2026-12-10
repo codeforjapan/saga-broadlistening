@@ -117,6 +117,7 @@ file_size_limit = "50MiB"
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
+# ローカル用の値。デプロイの config push では deploy.yml の SUPABASE_AUTH_SITE_URL（環境ごとの admin の URL）で上書きする。
 site_url = "http://127.0.0.1:3000"
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3001/api/auth/callback", "http://localhost:3001/api/auth/callback", "env(ADMIN_AUTH_CALLBACK_URL)"]
@@ -258,7 +259,7 @@ max_frequency = "5s"
 # verify_enabled = true
 
 # Supabase Auth を OAuth 2.1 の認可サーバーとして使う（admin MCP の管理者ごとの認証）。
-# 同意画面は site_url + authorization_url_path に開く。site_url は web なので、
+# 同意画面は site_url + authorization_url_path に開く。ローカルの site_url は web なので、
 # web の /oauth/consent が admin の同意画面へ転送する。
 # MCP クライアント（Claude Code など）が自分で登録できるよう、動的クライアント登録を有効にする。
 [auth.oauth_server]

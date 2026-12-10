@@ -21,6 +21,9 @@ jobs:
       SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
       ADMIN_AUTH_CALLBACK_URL: ${{ secrets.ADMIN_AUTH_CALLBACK_URL }}
+      # Auth の Site URL。config push はこの環境変数で auth.site_url を上書きする（config.toml の値はローカル用）。
+      # Supabase は OAuth の同意画面を Site URL + /oauth/consent に開くので、その環境の admin を指す
+      SUPABASE_AUTH_SITE_URL: ${{ github.ref_name == 'main' && 'https://saga-kocho-admin.vercel.app' || 'https://saga-kocho-admin-git-develop-c4j.vercel.app' }}
       WEB_VERCEL_DEPLOY_HOOK_URL: ${{ secrets.WEB_VERCEL_DEPLOY_HOOK_URL }}
       ADMIN_VERCEL_DEPLOY_HOOK_URL: ${{ secrets.ADMIN_VERCEL_DEPLOY_HOOK_URL }}
     steps:
