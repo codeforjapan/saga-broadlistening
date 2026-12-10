@@ -117,7 +117,7 @@ file_size_limit = "50MiB"
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-# ローカル用の値。デプロイの config push では deploy.yml の SUPABASE_AUTH_SITE_URL（環境ごとの admin の URL）で上書きする。
+# ローカル用の値。デプロイの config push では GitHub の environment の Variable SUPABASE_AUTH_SITE_URL（環境ごとの admin の URL）で上書きする。
 site_url = "http://127.0.0.1:3000"
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
 additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:3001/api/auth/callback", "http://localhost:3001/api/auth/callback", "env(ADMIN_AUTH_CALLBACK_URL)"]
