@@ -21,10 +21,6 @@ jobs:
       SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
       ADMIN_AUTH_CALLBACK_URL: ${{ secrets.ADMIN_AUTH_CALLBACK_URL }}
-      # Auth の Site URL（秘密ではないので Secret でなく environment の Variable）。
-      # config push はこの環境変数で auth.site_url を上書きする（config.toml の値はローカル用）。
-      # Supabase は OAuth の同意画面を Site URL + /oauth/consent に開くので、その環境の admin の URL を入れる
-      SUPABASE_AUTH_SITE_URL: ${{ vars.SUPABASE_AUTH_SITE_URL }}
       WEB_VERCEL_DEPLOY_HOOK_URL: ${{ secrets.WEB_VERCEL_DEPLOY_HOOK_URL }}
       ADMIN_VERCEL_DEPLOY_HOOK_URL: ${{ secrets.ADMIN_VERCEL_DEPLOY_HOOK_URL }}
     steps:
@@ -43,14 +39,13 @@ jobs:
           missing=()
           for key in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD \
                      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET \
-                     ADMIN_AUTH_CALLBACK_URL SUPABASE_AUTH_SITE_URL \
-                     WEB_VERCEL_DEPLOY_HOOK_URL ADMIN_VERCEL_DEPLOY_HOOK_URL; do
+                     ADMIN_AUTH_CALLBACK_URL WEB_VERCEL_DEPLOY_HOOK_URL ADMIN_VERCEL_DEPLOY_HOOK_URL; do
             if [ -z "${!key}" ]; then
               missing+=("$key")
             fi
           done
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::environment '${DEPLOY_ENV}' に次の secret / variable が未設定です: ${missing[*]} — https://github.com/${GITHUB_REPOSITORY}/settings/environments で設定してください（取得元は docs/20260831_1030_deploy用GitHubシークレット設定手順.md を参照）"
+            echo "::error::environment '${DEPLOY_ENV}' に次の secret が未設定です: ${missing[*]} — https://github.com/${GITHUB_REPOSITORY}/settings/environments で設定してください（取得元は docs/20260831_1030_deploy用GitHubシークレット設定手順.md を参照）"
             exit 1
           fi
 
