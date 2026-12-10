@@ -49,11 +49,16 @@ admin に `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS=https://claude.ai` が必要
 
 ## 設定
 
-### 環境変数（admin）
+### 環境変数
 
-| 名前 | 必須 | 内容 |
-| --- | --- | --- |
-| `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` | claude.ai / Claude Tag を使うとき | 同意画面で「許可」してよい戻り先のオリジン |
+どちらも秘密の値ではない。Secret（Vercel の Sensitive）にはせず、値が見える普通の変数として登録する。
+
+| 名前 | 置き場所 | 読むもの | 必須 | 内容 |
+| --- | --- | --- | --- | --- |
+| `ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` | Vercel の admin プロジェクトの Environment Variables（develop は Preview のブランチ `develop`、本番は Production） | admin（同意画面） | claude.ai / Claude Tag を使うとき | 同意画面で「許可」してよい戻り先のオリジン。変えたら admin を再デプロイする |
+| `SUPABASE_AUTH_SITE_URL` | GitHub の environment（staging / Production）の Variable | デプロイの `supabase config push` | はい（未設定だとデプロイが止まる） | Supabase の Site URL。その環境の admin の URL（[Supabase](#supabase) を参照） |
+
+`ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` の決まり:
 
 - ループバック（`http://localhost`、`http://127.0.0.1`、`http://[::1]`、ポートは任意）は設定しなくても許可する。Claude Code など手元のクライアントだけなら空でよい。
 - 複数はカンマ区切り（例: `https://claude.ai,https://example.com`）。`https://` のオリジンだけが有効で、パスは無視される。ホストとポートは完全一致で照合する。URL として読めない値は無視される。
