@@ -47,6 +47,23 @@ describe("TopicAnalysisStack", () => {
     });
   });
 
+  it("GitHub Actionsのpush時のマニフェスト確認（HEAD）用にecr:BatchGetImageを許可する", () => {
+    const { topicAnalysisStack } = createTestTopicAnalysisStack("Test2c", "stg");
+
+    const template = Template.fromStack(topicAnalysisStack);
+
+    template.hasResourceProperties("AWS::ECR::Repository", {
+      RepositoryPolicyText: Match.objectLike({
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Sid: "AllowGitHubActionsPush",
+            Action: Match.arrayWith(["ecr:BatchGetImage"]),
+          }),
+        ]),
+      }),
+    });
+  });
+
   it("タスクロールにBedrock呼び出しポリシーをアタッチする", () => {
     const { topicAnalysisStack, envConfig } = createTestTopicAnalysisStack(
       "Test3",
