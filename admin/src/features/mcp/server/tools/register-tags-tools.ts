@@ -7,7 +7,9 @@ import {
   findAllTagsWithBillCount,
   updateTagRecord,
 } from "@/features/tags/server/repositories/tag-repository";
+import { deleteTagWithSideEffects } from "@/features/tags/server/services/delete-tag";
 import { mapTagDbError } from "@/features/tags/shared/utils/map-tag-db-error";
+import { confirmSchema } from "../../shared/utils/confirm-schema";
 import { invalidateBillsCache } from "../utils/invalidate-bills-cache";
 import { jsonResult } from "../utils/json-result";
 
@@ -17,7 +19,7 @@ export function registerTagsTools(server: McpServer): void {
     {
       title: "タグ一覧を取得",
       description:
-        "adminに登録されているすべてのタグを返す。各タグの紐づき議案数(bill_count)も含む。",
+        "adminに登録されているすべてのタグを返す。各タグの紐づき施策数(bill_count)も含む。",
       inputSchema: {},
     },
     async () => {
@@ -90,6 +92,26 @@ export function registerTagsTools(server: McpServer): void {
       }
       await invalidateBillsCache();
       return jsonResult({ ok: true, tag: result.data });
+    }
+  );
+
+  server.registerTool(
+    "delete_tag",
+    {
+      title: "タグを削除",
+      description:
+        "指定IDのタグを削除する。取り消せない。施策との紐づけもすべて外れる。",
+      inputSchema: {
+        tagId: z.string().uuid(),
+        confirm: confirmSchema,
+      },
+    },
+    async ({ tagId }) => {
+      const result = await deleteTagWithSideEffects(tagId);
+      if (!result.success) {
+        return jsonResult({ ok: false, error: result.error });
+      }
+      return jsonResult({ ok: true });
     }
   );
 }

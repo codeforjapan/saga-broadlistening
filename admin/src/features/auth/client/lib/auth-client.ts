@@ -1,6 +1,7 @@
 import "client-only";
 import { createBrowserClient } from "@mirai-gikai/supabase";
 import { checkAdminPermission } from "@/lib/auth/permissions";
+import { LOGIN_NEXT_COOKIE } from "../../shared/utils/safe-next-path";
 
 const supabase = createBrowserClient();
 export const authClient = supabase.auth;
@@ -25,7 +26,16 @@ export async function signIn(email: string, password: string) {
   return data;
 }
 
-export async function signInWithGoogle() {
+/**
+ * @param nextPath ログイン後の戻り先（safeNextPath で検証済みのもの）。
+ *   コールバック URL は許可リストと完全一致させる必要があるのでクエリに載せず、
+ *   短命の Cookie に預けてコールバックで読む。
+ */
+export async function signInWithGoogle(nextPath: string | null) {
+  // biome-ignore lint/suspicious/noDocumentCookie: Google ログインのリダイレクトをまたいで戻り先を渡すため
+  document.cookie = nextPath
+    ? `${LOGIN_NEXT_COOKIE}=${encodeURIComponent(nextPath)}; path=/; max-age=600; samesite=lax`
+    : `${LOGIN_NEXT_COOKIE}=; path=/; max-age=0`;
   const { error } = await authClient.signInWithOAuth({
     provider: "google",
     options: {

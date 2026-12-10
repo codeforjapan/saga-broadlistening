@@ -3,11 +3,12 @@ import "server-only";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
-  findBillsWithDietSessions,
+  findBills,
   updateBillPublishStatus,
 } from "@/features/bills/server/repositories/bill-repository";
+import { deleteBillWithSideEffects } from "@/features/bills/server/services/delete-bill";
+import { duplicateBillRecord } from "@/features/bills/server/services/duplicate-bill";
 import {
-  createBillRecord,
   createBillsTags,
   deleteBillsTags,
   findBillById,
@@ -16,6 +17,7 @@ import {
   findBillsTagsByBillId,
   upsertBillContent,
 } from "@/features/bills-edit/server/repositories/bill-edit-repository";
+import { createBillWithSideEffects } from "@/features/bills-edit/server/services/create-bill-with-side-effects";
 import { updateBillWithSideEffects } from "@/features/bills-edit/server/services/update-bill-with-side-effects";
 import {
   billCreateSchema,
@@ -23,6 +25,7 @@ import {
 } from "@/features/bills-edit/shared/types";
 import { billContentsUpdateSchema } from "@/features/bills-edit/shared/types/bill-contents";
 import { calculateSetDiff } from "@/lib/utils/calculate-set-diff";
+import { confirmSchema } from "../../shared/utils/confirm-schema";
 import { invalidateBillsCache } from "../utils/invalidate-bills-cache";
 import { jsonResult } from "../utils/json-result";
 
@@ -30,27 +33,21 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "list_bills",
     {
-      title: "議案一覧を取得",
+      title: "施策一覧を取得",
       description:
-        "mirai議会adminに登録されている議案を返す。各議案にdiet_session名も含む。publish_status / status でフィルタ可能。",
+        "mirai議会adminに登録されている施策を返す。publish_status でフィルタ可能。",
       inputSchema: {
         publish_status: z
-          .enum(["draft", "published", "coming_soon"])
+          .enum(["draft", "published"])
           .optional()
           .describe("公開ステータスでフィルタ"),
-        status: billUpdateSchema.shape.status
-          .optional()
-          .describe("審議ステータスでフィルタ"),
       },
     },
-    async ({ publish_status, status }) => {
-      const bills = await findBillsWithDietSessions();
-      const filtered = bills.filter((bill) => {
-        if (publish_status && bill.publish_status !== publish_status)
-          return false;
-        if (status && bill.status !== status) return false;
-        return true;
-      });
+    async ({ publish_status }) => {
+      const bills = await findBills();
+      const filtered = publish_status
+        ? bills.filter((bill) => bill.publish_status === publish_status)
+        : bills;
       return jsonResult(filtered);
     }
   );
@@ -58,9 +55,9 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "get_bill",
     {
-      title: "議案詳細を取得",
+      title: "施策詳細を取得",
       description:
-        "指定IDの議案本体、bill_contents（ふつう/難しい）、紐づくtag_idを返す。",
+        "指定IDの施策本体、policy_contents（ふつう/難しい）、紐づくtag_idを返す。",
       inputSchema: {
         billId: z.string().uuid(),
       },
@@ -78,11 +75,11 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "get_bill_by_slug",
     {
-      title: "slugで議案を検索",
+      title: "slugで施策を検索",
       description:
-        "指定slugの議案本体、bill_contents（ふつう/難しい）、紐づくtag_idを返す。slugが一致する議案がない場合はエラーになる。",
+        "指定slugの施策本体、policy_contents（ふつう/難しい）、紐づくtag_idを返す。slugが一致する施策がない場合はエラーになる。",
       inputSchema: {
-        slug: z.string().max(200).describe("議案のslug"),
+        slug: z.string().max(200).describe("施策のslug"),
       },
     },
     async ({ slug }) => {
@@ -98,19 +95,13 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "create_bill",
     {
-      title: "議案を作成",
+      title: "施策を作成",
       description:
-        "billsテーブルに新しい議案を作成する。コンテンツやタグは別ツール（update_bill_contents / update_bill_tags）で後から設定する。",
+        "policiesテーブルに新しい施策を作成する。コンテンツやタグは別ツール（update_bill_contents / update_bill_tags）で後から設定する。",
       inputSchema: billCreateSchema.shape,
     },
     async (input) => {
-      const inserted = await createBillRecord({
-        ...input,
-        submitted_date: input.submitted_date
-          ? `${input.submitted_date}T00:00:00+09:00`
-          : null,
-      });
-      await invalidateBillsCache();
+      const inserted = await createBillWithSideEffects(input);
       return jsonResult({ ok: true, bill: inserted });
     }
   );
@@ -118,9 +109,9 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "update_bill",
     {
-      title: "議案を更新",
+      title: "施策を更新",
       description:
-        "指定IDの議案のメタ情報（name, status, originating_house 等）を部分更新する。指定したフィールドのみが更新され、省略したフィールドは変更されない。",
+        "指定IDの施策のメタ情報（name, department, contact, enable_ai_chat 等）を部分更新する。指定したフィールドのみが更新され、省略したフィールドは変更されない。",
       inputSchema: {
         billId: z.string().uuid(),
         ...billUpdateSchema.partial().shape,
@@ -135,12 +126,11 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "update_bill_publish_status",
     {
-      title: "議案の公開ステータスを変更",
-      description:
-        "議案の publish_status を draft / published / coming_soon に変更する。",
+      title: "施策の公開ステータスを変更",
+      description: "施策の publish_status を draft / published に変更する。",
       inputSchema: {
         billId: z.string().uuid(),
-        publishStatus: z.enum(["draft", "published", "coming_soon"]),
+        publishStatus: z.enum(["draft", "published"]),
       },
     },
     async ({ billId, publishStatus }) => {
@@ -153,9 +143,9 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "update_bill_contents",
     {
-      title: "議案のコンテンツを更新",
+      title: "施策のコンテンツを更新",
       description:
-        "議案のコンテンツ（title/summary/content）を difficulty=normal / hard ごとにupsertする。空文字のみの難易度はスキップ。",
+        "施策のコンテンツ（title/summary/content）を difficulty=normal / hard ごとにupsertする。空文字のみの難易度はスキップ。",
       inputSchema: {
         billId: z.string().uuid(),
         ...billContentsUpdateSchema.shape,
@@ -184,9 +174,9 @@ export function registerBillsTools(server: McpServer): void {
   server.registerTool(
     "update_bill_tags",
     {
-      title: "議案のタグを更新",
+      title: "施策のタグを更新",
       description:
-        "議案に紐づくタグIDの集合を指定の集合に差し替える（差分のみinsert/delete）。",
+        "施策に紐づくタグIDの集合を指定の集合に差し替える（差分のみinsert/delete）。",
       inputSchema: {
         billId: z.string().uuid(),
         tagIds: z.array(z.string().uuid()),
@@ -203,6 +193,42 @@ export function registerBillsTools(server: McpServer): void {
       }
       await invalidateBillsCache();
       return jsonResult({ ok: true, added: toAdd, removed: toDelete });
+    }
+  );
+
+  server.registerTool(
+    "duplicate_bill",
+    {
+      title: "施策を複製",
+      description:
+        "指定IDの施策とコンテンツ（ふつう/難しい）を複製し、新しい施策を下書きで作成する。名前に「(複製)」が付き、slug には -copy- と乱数が付く。タグは複製しない。",
+      inputSchema: {
+        billId: z.string().uuid(),
+      },
+    },
+    async ({ billId }) => {
+      const result = await duplicateBillRecord(billId);
+      if (!result.success) {
+        return jsonResult({ ok: false, error: result.error });
+      }
+      return jsonResult({ ok: true, billId: result.data.billId });
+    }
+  );
+
+  server.registerTool(
+    "delete_bill",
+    {
+      title: "施策を削除",
+      description:
+        "指定IDの施策を削除する。取り消せない。コンテンツ・タグの紐づけ・プレビュートークン・チャット履歴も消える。紐づく意見募集は削除されず、施策なしの状態で残る（公開中なら公開のまま）。子の施策は親なしになる。",
+      inputSchema: {
+        billId: z.string().uuid(),
+        confirm: confirmSchema,
+      },
+    },
+    async ({ billId }) => {
+      await deleteBillWithSideEffects(billId);
+      return jsonResult({ ok: true });
     }
   );
 }

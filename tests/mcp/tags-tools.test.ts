@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { registerTagsTools } from "../../admin/src/features/mcp/server/tools/register-tags-tools";
 import {
   adminClient,
-  cleanupTestBill,
+  cleanupTestPolicy,
   cleanupTestTag,
-  createTestBill,
-  createTestBillTag,
+  createTestPolicy,
+  createTestPolicyTag,
   createTestTag,
 } from "../supabase/utils";
 import { createTestRegistry, type TestMcpRegistry } from "./utils";
@@ -13,7 +13,7 @@ import { createTestRegistry, type TestMcpRegistry } from "./utils";
 describe("MCP tags tools", () => {
   let registry: TestMcpRegistry;
   const tagIds: string[] = [];
-  const billIds: string[] = [];
+  const policyIds: string[] = [];
 
   beforeEach(() => {
     registry = createTestRegistry();
@@ -21,30 +21,30 @@ describe("MCP tags tools", () => {
   });
 
   afterEach(async () => {
-    for (const id of billIds.splice(0)) await cleanupTestBill(id);
+    for (const id of policyIds.splice(0)) await cleanupTestPolicy(id);
     for (const id of tagIds.splice(0)) await cleanupTestTag(id);
   });
 
   describe("list_tags", () => {
-    it("タグ一覧と紐づく議案数(bill_count)を返す", async () => {
+    it("タグ一覧と紐づく施策数(policies_tags の count)を返す", async () => {
       const tag = await createTestTag();
       tagIds.push(tag.id);
-      const bill = await createTestBill();
-      billIds.push(bill.id);
-      await createTestBillTag(bill.id, tag.id);
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+      await createTestPolicyTag(policy.id, tag.id);
 
       const result =
         await registry.callTool<
           Array<{
             id: string;
             label: string;
-            bills_tags: Array<{ count: number }>;
+            policies_tags: Array<{ count: number }>;
           }>
         >("list_tags");
       const found = result.find((t) => t.id === tag.id);
       expect(found).toBeTruthy();
       expect(found?.label).toBe(tag.label);
-      expect(found?.bills_tags?.[0]?.count).toBe(1);
+      expect(found?.policies_tags?.[0]?.count).toBe(1);
     });
   });
 
@@ -171,9 +171,51 @@ describe("MCP tags tools", () => {
     });
   });
 
+  describe("delete_tag", () => {
+    it("タグと施策との紐づけを削除する", async () => {
+      const tag = await createTestTag();
+      tagIds.push(tag.id);
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+      await createTestPolicyTag(policy.id, tag.id);
+
+      const result = await registry.callTool<{ ok: boolean }>("delete_tag", {
+        tagId: tag.id,
+        confirm: true,
+      });
+      expect(result.ok).toBe(true);
+
+      const { data: tags } = await adminClient
+        .from("tags")
+        .select("id")
+        .eq("id", tag.id);
+      expect(tags).toEqual([]);
+      const { data: links } = await adminClient
+        .from("policies_tags")
+        .select("policy_id")
+        .eq("tag_id", tag.id);
+      expect(links).toEqual([]);
+    });
+
+    it("confirm がなければ削除しない", async () => {
+      const tag = await createTestTag();
+      tagIds.push(tag.id);
+
+      await expect(
+        registry.callTool("delete_tag", { tagId: tag.id })
+      ).rejects.toThrow();
+
+      const { data } = await adminClient
+        .from("tags")
+        .select("id")
+        .eq("id", tag.id);
+      expect(data).toEqual([{ id: tag.id }]);
+    });
+  });
+
   it("登録されているツール名が想定通り", () => {
     expect(registry.toolNames().sort()).toEqual(
-      ["list_tags", "create_tag", "update_tag"].sort()
+      ["list_tags", "create_tag", "update_tag", "delete_tag"].sort()
     );
   });
 });
