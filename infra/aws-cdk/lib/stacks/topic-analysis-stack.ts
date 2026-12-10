@@ -191,6 +191,9 @@ export class TopicAnalysisStack extends cdk.Stack {
           "ecr:InitiateLayerUpload",
           "ecr:UploadLayerPart",
           "ecr:CompleteLayerUpload",
+          // containerd image storeを使うDockerはpush時にマニフェストの存在をHEADで
+          // 確認するため、これが無いと403で失敗する。
+          "ecr:BatchGetImage",
         ],
       })
     );
