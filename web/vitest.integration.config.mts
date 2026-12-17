@@ -3,17 +3,17 @@ import { defineConfig } from "vitest/config";
 import { coverageExclude } from "./vitest.shared";
 
 export default defineConfig({
+  esbuild: {
+    jsx: "automatic",
+    jsxImportSource: "react",
+  },
   test: {
     globals: true,
     include: ["src/**/*.integration.test.ts"],
     setupFiles: [path.resolve(__dirname, "vitest.integration.setup.ts")],
     // テスト間のデータ干渉を防ぐためシーケンシャル実行
     pool: "forks",
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    fileParallelism: false,
     testTimeout: 30000,
     coverage: {
       provider: "v8",

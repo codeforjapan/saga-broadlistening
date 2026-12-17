@@ -1,27 +1,18 @@
 "use server";
 
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
-import {
-  invalidateWebCache,
-  WEB_CACHE_TAGS,
-} from "@/lib/utils/cache-invalidation";
 import { getErrorMessage } from "@/lib/utils/get-error-message";
 import type { DeleteTagInput } from "../../shared/types";
-import { mapTagDbError } from "../../shared/utils/map-tag-db-error";
-import { deleteTagRecord } from "../repositories/tag-repository";
+import { deleteTagWithSideEffects } from "../services/delete-tag";
 
 export async function deleteTag(input: DeleteTagInput) {
   try {
     await requireAdmin();
 
-    const result = await deleteTagRecord(input.id);
-
-    if (result.error) {
-      return { error: mapTagDbError(result.error, "削除") };
+    const result = await deleteTagWithSideEffects(input.id);
+    if (!result.success) {
+      return { error: result.error };
     }
-
-    // web側のキャッシュを無効化
-    await invalidateWebCache([WEB_CACHE_TAGS.BILLS]);
 
     return { success: true };
   } catch (error) {

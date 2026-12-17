@@ -7,7 +7,8 @@ import { getErrorMessage } from "@/lib/utils/get-error-message";
 import type { LoginFormData } from "../../shared/types";
 import { signIn } from "../lib/auth-client";
 
-export function useLogin() {
+/** @param nextPath ログイン後の戻り先（safeNextPath で検証済みのもの）。なければ施策一覧 */
+export function useLogin(nextPath: string | null) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function useLogin() {
       setError(null);
 
       await signIn(data.email, data.password);
-      router.push(routes.bills() as Route);
+      router.push((nextPath ?? routes.bills()) as Route);
     } catch (err) {
       setError(getErrorMessage(err, "予期しないエラーが発生しました。"));
     } finally {
