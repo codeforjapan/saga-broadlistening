@@ -262,7 +262,8 @@
     "@langfuse/otel": "^5.11.1",
     "@mirai-gikai/branding": "workspace:*",
     "@mirai-gikai/supabase": "workspace:*",
-    "@opentelemetry/sdk-trace-node": "^2.1.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.223.2",
+    "@opentelemetry/sdk-trace-node": "^2.12.1",
     "@vercel/oidc-aws-credentials-provider": "^3.3.5",
     "rehype-sanitize": "^6.0.0",
     "rehype-stringify": "^10.0.1",
@@ -283,6 +284,6 @@
     "ai": "^6.0.33",
     "typescript": "^5.6.2",
     "vitest": "^3.2.7",
-    "zod": "^4.1.12"
+    "zod": "^4.6.7"
   }
 }
