@@ -6,6 +6,18 @@ packages:
   - "infra/aws-cdk"
 
 minimumReleaseAge: 4320
+# Next.js 15.5.31 のセキュリティ修正を先行適用するための例外（2026-12-20以降は削除可）
+minimumReleaseAgeExclude:
+  - "next@15.5.31"
+  - "@next/env@15.5.31"
+  - "@next/swc-darwin-arm64@15.5.31"
+  - "@next/swc-darwin-x64@15.5.31"
+  - "@next/swc-linux-arm64-gnu@15.5.31"
+  - "@next/swc-linux-arm64-musl@15.5.31"
+  - "@next/swc-linux-x64-gnu@15.5.31"
+  - "@next/swc-linux-x64-musl@15.5.31"
+  - "@next/swc-win32-arm64-msvc@15.5.31"
+  - "@next/swc-win32-x64-msvc@15.5.31"
 
 overrides:
   proxy-addr@<2.0.8: ^2.0.8
