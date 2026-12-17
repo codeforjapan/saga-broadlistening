@@ -6,7 +6,7 @@ packages:
   - "infra/aws-cdk"
 
 minimumReleaseAge: 4320
-# Next.js 15.5.31 のセキュリティ修正を先行適用するための例外（2026-12-19以降は削除可）
+# Next.js 15.5.31 のセキュリティ修正を先行適用するための例外（2026-12-20以降は削除可）
 minimumReleaseAgeExclude:
   - "next@15.5.31"
   - "@next/env@15.5.31"
