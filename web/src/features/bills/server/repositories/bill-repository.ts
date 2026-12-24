@@ -240,7 +240,7 @@ export async function findBillIdsWithPublicInterview(
 // ============================================================
 
 /**
- * 親施策の公開中の子施策を、関連施策カードに出す情報つきで取得する。
+ * 親施策の公開中の子施策を、関連の取組のカードに出す情報つきで取得する。
  * 並び順は sort_order, published_at desc（新しい順）。
  */
 export async function findPublishedChildPolicies(parentId: string) {

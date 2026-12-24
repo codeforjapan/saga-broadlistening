@@ -38,11 +38,14 @@ import {
 interface BillContentsEditFormProps {
   bill: Bill;
   billContents: BillContent[];
+  /** 親施策は要約と内容の出る場所が違うので、説明を足す */
+  isParentPolicy: boolean;
 }
 
 export function BillContentsEditForm({
   bill,
   billContents,
+  isParentPolicy,
 }: BillContentsEditFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -145,6 +148,11 @@ export function BillContentsEditForm({
                         <FormDescription>
                           {level.label}
                           レベル向けの要約を入力してください（任意・最大500文字）
+                          {isParentPolicy && (
+                            <span className="mt-1 block">
+                              公開中の子施策がある施策では、要約はTOPのカードの説明文になり、施策ページには表示されません。SNSでシェアしたときの説明文にも使います。
+                            </span>
+                          )}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -166,6 +174,11 @@ export function BillContentsEditForm({
                         <FormDescription>
                           {level.label}
                           レベル向けの内容をMarkdown形式で入力してください（任意・最大50000文字）
+                          {isParentPolicy && (
+                            <span className="mt-1 block">
+                              公開中の子施策がある施策では、先頭に書いた見出しと文が、施策ページの画像のすぐ下に表示されます。
+                            </span>
+                          )}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>

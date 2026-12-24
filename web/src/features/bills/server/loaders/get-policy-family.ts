@@ -43,7 +43,7 @@ const getCachedParentPolicyData = unstable_cache(
 );
 
 /**
- * 施策ページの種類（親・子・通常）と、親施策ページに出す関連施策・テーマを決める。
+ * 施策ページの種類（親・子・通常）と、親施策ページに出す関連の取組・テーマを決める。
  */
 export async function getPolicyFamily(
   policy: PolicyHierarchyRef & { id: string }

@@ -145,7 +145,7 @@ export function registerBillsTools(server: McpServer): void {
     {
       title: "施策のコンテンツを更新",
       description:
-        "施策のコンテンツ（title/summary/content）を difficulty=normal / hard ごとにupsertする。空文字のみの難易度はスキップ。",
+        "施策のコンテンツ（title/summary/content）を difficulty=normal / hard ごとにupsertする。空文字のみの難易度はスキップ。親施策（公開中の子施策がある施策）の summary は TOP のカードの説明文と SNS でシェアしたときの説明文に使い、施策ページには表示しない。content は、先頭に書いた見出しと文が施策ページの画像のすぐ下に表示される。",
       inputSchema: {
         billId: z.string().uuid(),
         ...billContentsUpdateSchema.shape,

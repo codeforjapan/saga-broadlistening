@@ -1,6 +1,6 @@
 import { descending } from "@/features/interview-config/shared/utils/interview-theme";
 
-/** 親施策ページの「関連施策」カード */
+/** 親施策ページの「関連の取組」カード */
 export type ChildPolicyCardView = {
   id: string;
   name: string;

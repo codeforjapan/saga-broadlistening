@@ -59,7 +59,7 @@ export function KikaseteBox({
         "theme-interview relative flex flex-col gap-4",
         !stacked && "md:flex-row md:items-center md:justify-between md:gap-6",
         variant === "card" &&
-          "rounded-2xl border-2 border-decor bg-secondary p-4 md:px-5",
+          "rounded-2xl border-2 border-decor bg-card p-4 md:px-5",
         className
       )}
     >

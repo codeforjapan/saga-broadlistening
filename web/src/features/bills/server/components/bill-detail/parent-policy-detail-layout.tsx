@@ -18,8 +18,10 @@ import type { BillWithContent } from "../../../shared/types";
 import type { ChildPolicyCardView } from "../../../shared/utils/child-policy-card";
 import { BillShareButtons } from "../share/bill-share-buttons";
 import { BillContent } from "./bill-content";
-import { BillDetailHeader } from "./bill-detail-header";
+import { PolicyArticleHeader } from "./policy-article-header";
+import { PolicyHintsCard } from "./policy-hints-card";
 import { RelatedPolicyCards } from "./related-policy-cards";
+import { SectionDivider } from "./section-divider";
 
 interface ParentPolicyDetailLayoutProps {
   bill: BillWithContent;
@@ -32,8 +34,8 @@ interface ParentPolicyDetailLayoutProps {
 
 /**
  * 親施策ページ（テーマの親ページ、#156・デザイン「2. 若者支援」）。
- * 現行の施策ページをベースに、きかせてボックス（上下2か所）・関連施策・
- * テーマのトピック一覧を足す。インタビュー・トピックは親施策につながるテーマを軸にする。
+ * 白いページに、記事・関連の取組・使い方のヒント・きかせてボックス・まとめを縦に並べる。
+ * インタビュー・トピックは親施策につながるテーマを軸にする。
  */
 export async function ParentPolicyDetailLayout({
   bill,
@@ -55,7 +57,8 @@ export async function ParentPolicyDetailLayout({
     : null;
 
   return (
-    <div className="container mx-auto pb-8 max-w-4xl">
+    // 施策ページの地は水色（MainLayout）なので、ここで白を敷く
+    <div className="bg-white pb-8">
       <BillDetailClient
         bill={bill}
         currentDifficulty={currentDifficulty}
@@ -67,34 +70,39 @@ export async function ParentPolicyDetailLayout({
           "自分が使える制度はどれ？",
         ]}
       >
-        <BillDetailHeader bill={bill}>
-          {kikasete && <KikaseteBox {...kikasete} />}
-        </BillDetailHeader>
+        <PolicyArticleHeader bill={bill} />
         <Container>
-          <BillContent bill={bill} />
+          <BillContent bill={bill} variant="plain" />
         </Container>
       </BillDetailClient>
 
       <Container>
         {childPolicies.length > 0 && (
-          <div className="my-8">
+          <div className="mt-11">
             <RelatedPolicyCards policies={childPolicies} />
+            <SectionDivider />
           </div>
         )}
+      </Container>
 
+      <div className="mt-8">
+        <PolicyHintsCard />
+      </div>
+
+      <Container>
         {kikasete && (
-          <div className="my-8">
+          <div className="mt-10">
             <KikaseteBox {...kikasete} />
           </div>
         )}
 
         {/* ちかっときかせてまとめ（まとめのプレビューとテーマのトピック一覧。どちらもなければ出さない） */}
         {target && interview && (voiceSummary || topicContext?.analysis) && (
-          <section className="my-8 flex flex-col gap-4">
+          <section className="mt-10 flex flex-col gap-4">
             <h2 className="text-[22px] font-bold leading-9">
               {VOICE_SUMMARY_LABEL}
             </h2>
-            <div className="flex flex-col gap-6 rounded-2xl bg-white p-4 md:p-6">
+            <div className="flex flex-col gap-6 rounded-2xl bg-white p-4 shadow-raised md:p-6">
               {voiceSummary && (
                 <VoiceSummaryPreview
                   summary={voiceSummary}
@@ -112,6 +120,8 @@ export async function ParentPolicyDetailLayout({
             </div>
           </section>
         )}
+
+        <SectionDivider />
 
         <div className="my-8">
           <BillShareButtons bill={bill} />
