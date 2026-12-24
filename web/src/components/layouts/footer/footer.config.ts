@@ -5,14 +5,12 @@ export type FooterLink = {
   href: string;
 };
 
-export const primaryLinks: FooterLink[] = [
+/** フッターに1行で並べるリンク */
+export const footerLinks: FooterLink[] = [
   {
     label: "TOP",
     href: routes.home(),
   },
-];
-
-export const policyLinks: FooterLink[] = [
   {
     label: "利用規約",
     href: routes.terms(),
