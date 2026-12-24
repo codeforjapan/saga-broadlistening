@@ -13,7 +13,7 @@ const LOGO_HEIGHT = 151;
 
 interface ChikatServiceLogoProps {
   variant: keyof typeof SERVICE_LOGOS;
-  /** 高さは className で指定する（幅は縦横比から決まる） */
+  /** 高さか幅のどちらかを className で指定する（もう一方は縦横比から決まる） */
   className?: string;
 }
 

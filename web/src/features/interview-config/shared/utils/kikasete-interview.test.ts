@@ -23,7 +23,7 @@ describe("toKikaseteInterview", () => {
     expect(toKikaseteInterview(youthTheme)).toEqual({
       slug: "wakamono-shien",
       prompt: "若者支援について、あなたの経験や考えを聞かせてください",
-      durationLabel: "約10分〜",
+      durationLabel: "約10分",
       participantLabel: "64人が参加",
       isOpen: true,
       hasPublishedSummary: false,

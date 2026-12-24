@@ -4,7 +4,6 @@ import {
   selectTopThemeCards,
   type ThemeCardSource,
   toThemeCardView,
-  showsComingSoon,
   usesThemeGrid,
 } from "./theme-card-view";
 
@@ -57,7 +56,7 @@ describe("toThemeCardView", () => {
       interview: {
         slug: "wakamono-shien",
         prompt: "若者支援について、あなたの経験や考えを聞かせてください",
-        durationLabel: "約10分〜",
+        durationLabel: "約10分",
         participantLabel: "64人が参加",
         isOpen: true,
         hasPublishedSummary: false,
@@ -184,14 +183,5 @@ describe("usesThemeGrid", () => {
     expect(usesThemeGrid(1)).toBe(false);
     expect(usesThemeGrid(3)).toBe(false);
     expect(usesThemeGrid(4)).toBe(true);
-  });
-});
-
-describe("showsComingSoon", () => {
-  it("テーマが3件未満のときだけ「準備中」を出す", () => {
-    expect(showsComingSoon(0)).toBe(true);
-    expect(showsComingSoon(2)).toBe(true);
-    expect(showsComingSoon(3)).toBe(false);
-    expect(showsComingSoon(4)).toBe(false);
   });
 });
