@@ -91,7 +91,7 @@ export function PolicyHierarchyFields({
               />
             </FormControl>
             <FormDescription>
-              小さいほど先に表示します（TOPのテーマカード、親施策ページの関連施策）
+              小さいほど先に表示します（TOPのテーマカード、親施策ページの関連の取組）
             </FormDescription>
             <FormMessage />
           </FormItem>

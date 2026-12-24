@@ -2,13 +2,13 @@
 
 import Autoplay from "embla-carousel-autoplay";
 import { type ReactNode, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Carousel,
   type CarouselApi,
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
+import { CarouselDots } from "@/components/ui/carousel-dots";
 import { cn } from "@/lib/utils";
 
 export type TopHeroSlide = {
@@ -96,34 +96,16 @@ export function TopHeroCarousel({
           ))}
         </CarouselContent>
 
-        <div className={cn("flex justify-center pc:mt-3", contentClassName)}>
-          {slides.map((slide, index) => {
-            const isCurrent = index === selected;
-            return (
-              <Button
-                key={slide.key}
-                variant="ghost"
-                size="icon"
-                aria-label={`${index + 1}枚目を表示`}
-                aria-current={isCurrent}
-                onClick={() => {
-                  api?.scrollTo(index);
-                  autoplay.reset();
-                }}
-                className="size-7 p-0 hover:bg-transparent pc:size-8"
-              >
-                <span
-                  className={cn(
-                    "block h-2 rounded-full transition-all pc:h-2.5",
-                    isCurrent
-                      ? cn("w-[22px]", slide.dotClass)
-                      : "w-2 bg-foreground/15"
-                  )}
-                />
-              </Button>
-            );
-          })}
-        </div>
+        <CarouselDots
+          keys={slides.map((slide) => slide.key)}
+          selected={selected}
+          onSelect={(index) => {
+            api?.scrollTo(index);
+            autoplay.reset();
+          }}
+          selectedClassName={slides[selected]?.dotClass}
+          className={cn("pc:mt-3", contentClassName)}
+        />
       </Carousel>
     </div>
   );

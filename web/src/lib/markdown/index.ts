@@ -1,4 +1,4 @@
-import { toJsxRuntime } from "hast-util-to-jsx-runtime";
+import { type Components, toJsxRuntime } from "hast-util-to-jsx-runtime";
 import type { ReactElement } from "react";
 import { Fragment } from "react";
 import { jsx, jsxs } from "react/jsx-runtime";
@@ -11,7 +11,10 @@ import { LongPressSection } from "@/features/bills/client/components/bill-detail
 import { DifficultyInfoCard } from "@/features/bills/server/components/bill-detail/difficulty-info-card";
 import { rehypeEmbedYouTube } from "./rehype-embed-youtube";
 import { rehypeExternalLinks } from "./rehype-external-links";
-import { rehypeInjectElement } from "./rehype-inject-element";
+import {
+  type InjectConfig,
+  rehypeInjectElement,
+} from "./rehype-inject-element";
 import { rehypeWrapSections } from "./rehype-wrap-sections";
 
 // rehypeSanitizeのスキーマをカスタマイズ
@@ -29,13 +32,28 @@ const sanitizeSchema = {
   ],
 };
 
+/** 本文の途中に差し込むヒント */
+const HINT_INJECTIONS: InjectConfig[] = [
+  { targetH2Index: 3, tagName: "LongPressSection" },
+  { targetH2Index: -1, tagName: "DifficultyInfoCard" },
+];
+
+interface ParseMarkdownOptions {
+  /** 本文の途中に使い方のヒントを差し込む */
+  injectHints?: boolean;
+  /** 見出しなど、要素の表示を差し替える */
+  components?: Partial<Components>;
+}
+
 /**
  * MarkdownテキストをReact Elementに変換
  * @param markdown - Markdown形式のテキスト
- * @param options - オプション（currentLevel等）
  * @returns React Element（部分水和対応）
  */
-export async function parseMarkdown(markdown: string): Promise<ReactElement> {
+export async function parseMarkdown(
+  markdown: string,
+  { injectHints = true, components }: ParseMarkdownOptions = {}
+): Promise<ReactElement> {
   // Markdown → mdast（remarkBreaksでソフト改行をbreak nodeに変換）
   const remarkProcessor = unified().use(remarkParse).use(remarkBreaks);
   const parsed = remarkProcessor.parse(markdown);
@@ -46,16 +64,7 @@ export async function parseMarkdown(markdown: string): Promise<ReactElement> {
     .use(remarkRehype)
     .use(rehypeWrapSections)
     .use(rehypeInjectElement, {
-      injections: [
-        {
-          targetH2Index: 3,
-          tagName: "LongPressSection",
-        },
-        {
-          targetH2Index: -1,
-          tagName: "DifficultyInfoCard",
-        },
-      ],
+      injections: injectHints ? HINT_INJECTIONS : [],
     })
     .use(rehypeSanitize, sanitizeSchema)
     .use(rehypeExternalLinks)
@@ -68,6 +77,7 @@ export async function parseMarkdown(markdown: string): Promise<ReactElement> {
     jsx,
     jsxs,
     components: {
+      ...components,
       LongPressSection, // Client Componentとして水和
       DifficultyInfoCard, // Client Componentとして水和
     },

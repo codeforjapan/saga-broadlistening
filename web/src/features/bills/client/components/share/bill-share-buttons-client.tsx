@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CircleAlert, Share } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EXTERNAL_LINKS } from "@/config/external-links";
@@ -34,32 +34,12 @@ export function BillShareButtonsClient({
   return (
     <>
       <div className="flex flex-col gap-3">
-        <Button
-          variant="default"
-          onClick={handleShare}
-          className="rounded-full px-6 py-3 h-auto font-bold text-base bg-primary text-primary-foreground hover:opacity-90"
-        >
-          <Image
-            src="/icons/ios-share.svg"
-            alt="共有アイコン"
-            width={28}
-            height={28}
-            className="shrink-0"
-          />
+        <Button variant="outline" onClick={handleShare} className="text-base">
+          <Share className="size-6" aria-hidden="true" />
           記事を共有する
         </Button>
-        <Button
-          variant="outline"
-          onClick={handleReport}
-          className="rounded-full px-6 py-3 h-auto font-bold text-base bg-white text-foreground hover:bg-muted border-foreground"
-        >
-          <Image
-            src="/icons/report-error.svg"
-            alt="報告アイコン"
-            width={26}
-            height={26}
-            className="shrink-0"
-          />
+        <Button variant="outline" onClick={handleReport} className="text-base">
+          <CircleAlert className="size-6" aria-hidden="true" />
           問題を報告する
         </Button>
       </div>
