@@ -16,11 +16,14 @@ import type { TopTheme } from "../loaders/get-top-themes";
 const HEADING_CLASS =
   "mt-[18px] font-heading text-[22px] font-bold leading-[1.45] tracking-wide pc:mt-[22px] pc:text-4xl pc:leading-[1.4]";
 
-/** みてみて・きかせてのロゴ。2つのSVGは同じ寸法なので、同じ高さにすれば同じ大きさで並ぶ */
-const SERVICE_LOGO_CLASS = "h-10 pc:h-14";
-
 const LEAD_CLASS =
   "mt-2.5 text-[13.5px] leading-[1.7] text-muted-foreground pc:mt-3.5 pc:text-[17px] pc:leading-[1.8]";
+
+/** みてみて・きかせてのロゴの大きさ。スマホの幅はデザインで1枚ずつ決まっている */
+const SERVICE_LOGO_CLASS = {
+  mitemite: "w-[322px] pc:h-14 pc:w-auto",
+  kikasete: "w-[306px] pc:h-14 pc:w-auto",
+};
 
 /** 「…」の3つの点 */
 const DOT_KEYS = [0, 1, 2];
@@ -101,16 +104,16 @@ interface SlideProps {
 
 function Slide({ logo, heading, lead, smallDecor, decor }: SlideProps) {
   return (
-    <div className="relative min-h-[214px] pc:flex pc:min-h-80 pc:items-center pc:gap-10">
+    <div className="relative min-h-[242px] pc:flex pc:min-h-80 pc:items-center pc:gap-10">
       <div className="pc:w-[540px] pc:shrink-0">
-        <div className="flex h-14 items-end pc:h-20">{logo}</div>
+        <div className="flex h-21 items-end pc:h-20">{logo}</div>
         {heading}
         <p className={LEAD_CLASS}>{lead}</p>
       </div>
       {smallDecor && (
         <div
           aria-hidden="true"
-          className="absolute top-[58px] right-0 h-24 w-[100px] pc:hidden"
+          className="absolute top-[86px] right-0 h-24 w-[100px] pc:hidden"
         >
           {smallDecor}
         </div>
@@ -134,7 +137,7 @@ function IntroSlide({ themes }: { themes: TopTheme[] }) {
           alt={SITE_NAME}
           {...logoImageProps("full", 80)}
           priority
-          className="h-14 w-auto pc:h-20"
+          className="h-21 w-auto pc:h-20"
         />
       }
       heading={
@@ -147,8 +150,8 @@ function IntroSlide({ themes }: { themes: TopTheme[] }) {
       }
       lead={
         <>
-          市の取組を知る、あなたの声も伝える。
-          <br className="pc:hidden" />
+          市の取組を知る。あなたの意見を伝える。
+          <br />
           どちらも気軽に、ここから。
         </>
       }
@@ -188,7 +191,10 @@ function MitemiteSlide({ themes }: { themes: TopTheme[] }) {
   return (
     <Slide
       logo={
-        <ChikatServiceLogo variant="mitemite" className={SERVICE_LOGO_CLASS} />
+        <ChikatServiceLogo
+          variant="mitemite"
+          className={SERVICE_LOGO_CLASS.mitemite}
+        />
       }
       heading={
         <p className={HEADING_CLASS}>
@@ -281,7 +287,10 @@ function KikaseteSlide() {
   return (
     <Slide
       logo={
-        <ChikatServiceLogo variant="kikasete" className={SERVICE_LOGO_CLASS} />
+        <ChikatServiceLogo
+          variant="kikasete"
+          className={SERVICE_LOGO_CLASS.kikasete}
+        />
       }
       heading={
         <p className={HEADING_CLASS}>
@@ -356,7 +365,7 @@ export function TopHero({ themes, className, contentClassName }: TopHeroProps) {
     },
     {
       key: "kikasete",
-      bandClass: "bg-emerald-50",
+      bandClass: "bg-emerald-100",
       dotClass: "bg-emerald-400",
       content: <KikaseteSlide />,
     },

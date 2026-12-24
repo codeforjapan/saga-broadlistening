@@ -2,7 +2,7 @@ import { SITE_NAME } from "@mirai-gikai/branding/site";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { ChikatServiceLogo } from "@/components/chikat-logo";
+import { ServiceLogoRow } from "@/components/service-logo-row";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { KikaseteStart } from "../../shared/utils/kikasete-start";
@@ -17,16 +17,20 @@ interface KikaseteBoxProps {
   /** 「インタビューについて・みんなの声」（きかせてページ）。なければ出さない */
   aboutHref: string | null;
   start: KikaseteStart;
+  /**
+   * card: 緑の枠で囲み、問いかけを見出しにする。
+   * inline: ほかのカードの中に続けて置く（TOP のテーマカード）。枠も余白も付けず、問いかけは本文と同じ小さい文字にする
+   */
+  variant?: "card" | "inline";
   /** 狭い枠に置くとき。PCでも縦に積む */
   stacked?: boolean;
-  headingLevel?: "h2" | "h3";
   /** ロゴの高さ。並べるほかのロゴ（TOP のテーマカードのみてみて）と大きさをそろえるとき */
   logoClassName?: string;
   className?: string;
 }
 
 /**
- * きかせてボックス（緑の枠）。AIインタビューへの入口として、TOP のテーマカード・
+ * きかせてボックス。AIインタビューへの入口として、TOP のテーマカード・
  * 親施策ページ・トピック・レポート・まとめで同じものを使う（Epic #162 の共通ルール）。
  *
  * 枠は relative なので、カード全体をリンクにしている親（TOP のテーマカード）の
@@ -40,8 +44,8 @@ export function KikaseteBox({
   participantLabel,
   aboutHref,
   start,
+  variant = "card",
   stacked = false,
-  headingLevel: Heading = "h3",
   logoClassName = "h-6",
   className,
 }: KikaseteBoxProps) {
@@ -52,20 +56,24 @@ export function KikaseteBox({
     <section
       aria-label={`${SITE_NAME} きかせて`}
       className={cn(
-        "theme-interview relative flex flex-col gap-4 rounded-2xl border-2 border-decor bg-secondary p-4",
-        !stacked &&
-          "md:flex-row md:items-center md:justify-between md:gap-6 md:px-5",
+        "theme-interview relative flex flex-col gap-4",
+        !stacked && "md:flex-row md:items-center md:justify-between md:gap-6",
+        variant === "card" &&
+          "rounded-2xl border-2 border-decor bg-secondary p-4 md:px-5",
         className
       )}
     >
       <div className="flex flex-col gap-2">
-        <ChikatServiceLogo
-          variant="kikasete"
-          className={cn("self-start", logoClassName)}
-        />
-        <Heading className="text-base font-bold leading-normal md:text-lg">
-          {prompt}
-        </Heading>
+        <ServiceLogoRow variant="kikasete" logoClassName={logoClassName} />
+        {variant === "card" ? (
+          <h3 className="text-base font-bold leading-normal md:text-lg">
+            {prompt}
+          </h3>
+        ) : (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {prompt}
+          </p>
+        )}
         <InterviewMeta
           durationLabel={durationLabel}
           participantLabel={participantLabel}
@@ -113,9 +121,10 @@ function KikaseteStartAction({
     return <ExternalIdentityGuideNotice participation={start.participation} />;
   }
 
-  // 疑似要素を枠（section）いっぱいに広げ、枠全体をクリックできるようにする
+  // 疑似要素を枠（section）いっぱいに広げ、枠全体をクリックできるようにする。
+  // 明るい緑に白い文字ではコントラストが足りないので、文字は濃い色にする
   const className = cn(
-    "h-12 w-full px-6 has-[>svg]:px-6 after:absolute after:inset-0",
+    "h-12 w-full bg-decor px-6 text-foreground has-[>svg]:px-6 after:absolute after:inset-0",
     !stacked && "md:w-auto md:shrink-0"
   );
 

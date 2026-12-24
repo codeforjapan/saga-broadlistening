@@ -1,6 +1,6 @@
 /**
  * estimated_duration（分）を表示用テキストにフォーマットする。
- * - 値がある場合: "約5分〜"
+ * - 値がある場合: "約5分"
  * - nullの場合: null を返す（表示しない判断を呼び出し側に委ねる）
  */
 export function formatEstimatedDuration(
@@ -9,5 +9,5 @@ export function formatEstimatedDuration(
   if (estimatedDuration === null) {
     return null;
   }
-  return `約${estimatedDuration}分〜`;
+  return `約${estimatedDuration}分`;
 }

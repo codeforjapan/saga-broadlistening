@@ -1,4 +1,5 @@
 import { VOICE_USAGE_TEXT } from "@mirai-gikai/shared/interview-prompts/constants";
+import { formatEstimatedDuration } from "@/features/interview-config/shared/utils/format-estimated-duration";
 
 /**
  * チャット冒頭の案内（#158、デザイン「4b」）。詳しい説明はきかせてページに任せ、3行以内に収める。
@@ -17,9 +18,7 @@ export function buildChatStartNotice(params: {
   themeName: string;
   estimatedDuration: number | null;
 }): ChatStartNoticeSegment[][] {
-  // 文中に入れるので、見出し用の formatEstimatedDuration（「約10分〜」）ではなく「約10分」にする
-  const duration =
-    params.estimatedDuration === null ? "" : `約${params.estimatedDuration}分`;
+  const duration = formatEstimatedDuration(params.estimatedDuration);
   return [
     [
       // 聞き手がAIであることは、最初の発話ではなくここで伝える（初回の発話は質問に字数を使う）

@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ChikatServiceLogo } from "@/components/chikat-logo";
+import { ServiceLogoRow } from "@/components/service-logo-row";
 import { Button } from "@/components/ui/button";
 import { KikaseteBox } from "@/features/interview-config/client/components/kikasete-box";
 import { routes } from "@/lib/routes";
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import type { TopTheme } from "../loaders/get-top-themes";
 
 /** みてみて・きかせてのロゴの高さ。カードの中で同じ大きさにそろえる */
-const SERVICE_LOGO_CLASS = "h-[26px] md:h-8";
+const SERVICE_LOGO_CLASS = "h-8";
 
 interface ThemeCardProps {
   theme: TopTheme;
@@ -36,8 +36,8 @@ export function ThemeCard({
 
   return (
     <article className="relative flex flex-col overflow-hidden rounded-[20px] bg-card shadow-card md:rounded-4xl">
-      <div className="px-4 pt-3.5 pb-3 md:px-7 md:pt-[22px] md:pb-4">
-        <ChikatServiceLogo variant="mitemite" className={SERVICE_LOGO_CLASS} />
+      <div className="px-[18px] pt-3.5 pb-3 md:px-8 md:pt-[22px] md:pb-4">
+        <ServiceLogoRow variant="mitemite" logoClassName={SERVICE_LOGO_CLASS} />
       </div>
 
       {/* 装飾のバナーなので alt は空にする */}
@@ -98,13 +98,16 @@ export function ThemeCard({
       </div>
 
       {kikasete && (
-        <div className="px-[18px] pb-5 md:px-8 md:pb-7">
+        <>
+          <hr className="mx-[18px] border-emerald-line md:mx-8" />
           <KikaseteBox
             {...kikasete}
+            variant="inline"
             stacked={stacked}
             logoClassName={SERVICE_LOGO_CLASS}
+            className="px-[18px] pt-4 pb-5 md:px-8 md:pt-6 md:pb-7"
           />
-        </div>
+        </>
       )}
     </article>
   );
