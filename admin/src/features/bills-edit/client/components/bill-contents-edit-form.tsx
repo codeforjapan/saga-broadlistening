@@ -9,7 +9,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { routes } from "@/lib/routes";
 import {
   Form,
   FormControl,
@@ -22,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { routes } from "@/lib/routes";
 
 import { updateBillContents } from "../../server/actions/update-bill-contents";
 import type { Bill } from "../../shared/types";
@@ -38,11 +38,14 @@ import {
 interface BillContentsEditFormProps {
   bill: Bill;
   billContents: BillContent[];
+  /** 親施策は要約と内容の出る場所が違うので、説明を足す */
+  isParentPolicy: boolean;
 }
 
 export function BillContentsEditForm({
   bill,
   billContents,
+  isParentPolicy,
 }: BillContentsEditFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -82,7 +85,7 @@ export function BillContentsEditForm({
     const result = await updateBillContents(bill.id, data);
 
     if (result.success) {
-      toast.success("議案コンテンツを更新しました");
+      toast.success("施策コンテンツを更新しました");
     } else {
       setError(result.error);
       toast.error("更新に失敗しました");
@@ -94,7 +97,7 @@ export function BillContentsEditForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>議案コンテンツ編集</CardTitle>
+        <CardTitle>施策コンテンツ編集</CardTitle>
         <p className="text-sm text-gray-600">{bill.name}</p>
       </CardHeader>
       <CardContent>
@@ -145,6 +148,11 @@ export function BillContentsEditForm({
                         <FormDescription>
                           {level.label}
                           レベル向けの要約を入力してください（任意・最大500文字）
+                          {isParentPolicy && (
+                            <span className="mt-1 block">
+                              公開中の子施策がある施策では、要約はTOPのカードの説明文になり、施策ページには表示されません。SNSでシェアしたときの説明文にも使います。
+                            </span>
+                          )}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -166,6 +174,11 @@ export function BillContentsEditForm({
                         <FormDescription>
                           {level.label}
                           レベル向けの内容をMarkdown形式で入力してください（任意・最大50000文字）
+                          {isParentPolicy && (
+                            <span className="mt-1 block">
+                              公開中の子施策がある施策では、先頭に書いた見出しと文が、施策ページの画像のすぐ下に表示されます。
+                            </span>
+                          )}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -176,7 +189,7 @@ export function BillContentsEditForm({
             </Tabs>
 
             {error && (
-              <div className="rounded-md bg-red-50 p-4 text-sm text-red-800">
+              <div className="rounded-md bg-yellow-400/20 p-4 text-sm text-system-warning">
                 {error}
               </div>
             )}

@@ -6,3 +6,36 @@ packages:
   - "infra/aws-cdk"
 
 minimumReleaseAge: 4320
+# Next.js 15.5.31 のセキュリティ修正を先行適用するための例外（2026-12-20以降は削除可）
+minimumReleaseAgeExclude:
+  - "next@15.5.31"
+  - "@next/env@15.5.31"
+  - "@next/swc-darwin-arm64@15.5.31"
+  - "@next/swc-darwin-x64@15.5.31"
+  - "@next/swc-linux-arm64-gnu@15.5.31"
+  - "@next/swc-linux-arm64-musl@15.5.31"
+  - "@next/swc-linux-x64-gnu@15.5.31"
+  - "@next/swc-linux-x64-musl@15.5.31"
+  - "@next/swc-win32-arm64-msvc@15.5.31"
+  - "@next/swc-win32-x64-msvc@15.5.31"
+
+overrides:
+  proxy-addr@<2.0.8: ^2.0.8
+  tar@<7.5.19: ^7.5.19
+  protobufjs@>=7.0.0 <7.5.5: ^7.5.5
+  tinypool@<2.1.2: ^2.1.2
+  # 以下は依存元が古い版を固定しているための上書き。依存元が更新されたら外す。
+  # next@15 が postcss 8.4.31 を固定している
+  postcss@<8.5.23: ^8.5.35
+  # @tailwindcss/typography@0.5 が 6.0.10 を固定している
+  postcss-selector-parser@<6.1.5: ^6.1.6
+  # react-syntax-highlighter@15 > refractor@3 が ~1.27.0 を指定している
+  prismjs@<1.30.0: ^1.30.0
+  # streamdown@1 / rehype-katex@7 などが ^0.16 を指定している
+  katex@<0.18.2: ^0.18.2
+  # @vercel/oidc@3 > @vercel/cli-config が zod 4.1.11 を固定している
+  zod@>=4.0.0 <4.6.6: ^4.6.6
+  # @scalar/api-reference-react@0.9 > @ai-sdk/vue が古い版を固定している
+  "@ai-sdk/provider-utils@>=4.0.0 <4.0.33": ^4.0.51
+  # ai@6 が 1.9.0 を固定している。版が割れるとトレースの登録先がずれるため1つにそろえる
+  "@opentelemetry/api": 1.9.0

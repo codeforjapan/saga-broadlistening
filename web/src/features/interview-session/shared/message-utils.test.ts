@@ -13,9 +13,7 @@ describe("isValidReport", () => {
   it("全フィールドがnull/空のレポートはfalseを返す", () => {
     expect(
       isValidReport({
-        summary: null,
-        stance: null,
-        role: null,
+        summary: "",
         role_description: null,
         role_title: null,
         opinions: [],
@@ -27,34 +25,6 @@ describe("isValidReport", () => {
     expect(
       isValidReport({
         summary: "テスト要約",
-        stance: null,
-        role: null,
-        role_description: null,
-        role_title: null,
-        opinions: [],
-      })
-    ).toBe(true);
-  });
-
-  it("stanceがあればtrueを返す", () => {
-    expect(
-      isValidReport({
-        summary: null,
-        stance: "for",
-        role: null,
-        role_description: null,
-        role_title: null,
-        opinions: [],
-      })
-    ).toBe(true);
-  });
-
-  it("roleがあればtrueを返す", () => {
-    expect(
-      isValidReport({
-        summary: null,
-        stance: null,
-        role: "subject_expert",
         role_description: null,
         role_title: null,
         opinions: [],
@@ -65,9 +35,7 @@ describe("isValidReport", () => {
   it("role_descriptionがあればtrueを返す", () => {
     expect(
       isValidReport({
-        summary: null,
-        stance: null,
-        role: null,
+        summary: "",
         role_description: "専門家として",
         role_title: null,
         opinions: [],
@@ -78,9 +46,7 @@ describe("isValidReport", () => {
   it("role_titleがあればtrueを返す", () => {
     expect(
       isValidReport({
-        summary: null,
-        stance: null,
-        role: null,
+        summary: "",
         role_description: null,
         role_title: "教師",
         opinions: [],
@@ -91,9 +57,7 @@ describe("isValidReport", () => {
   it("opinionsがあればtrueを返す", () => {
     expect(
       isValidReport({
-        summary: null,
-        stance: null,
-        role: null,
+        summary: "",
         role_description: null,
         role_title: null,
         opinions: [
@@ -102,8 +66,10 @@ describe("isValidReport", () => {
             content: "内容1",
             source_message_id: null,
             contextual_quote: null,
-            bill_sentiment: null,
             richness: null,
+            concern: null,
+            proposal: null,
+            reasoning_types: null,
           },
         ],
       })
@@ -117,7 +83,7 @@ describe("parseMessageContent", () => {
       text: "こんにちは",
       question_id: "q1",
       quick_replies: ["はい", "いいえ"],
-      topic_title: "経済政策",
+      topic_title: "経済施策",
     });
     const result = parseMessageContent(content);
     expect(result).toEqual({
@@ -125,7 +91,7 @@ describe("parseMessageContent", () => {
       report: null,
       quickReplies: ["はい", "いいえ"],
       questionId: "q1",
-      topicTitle: "経済政策",
+      topicTitle: "経済施策",
     });
   });
 
@@ -168,8 +134,6 @@ describe("parseMessageContent", () => {
       text: "レポートです",
       report: {
         summary: "要約テスト",
-        stance: "for",
-        role: "general_citizen",
         role_description: "一般市民",
         role_title: "市民",
         opinions: [{ title: "意見", content: "内容" }],
@@ -178,11 +142,20 @@ describe("parseMessageContent", () => {
     const result = parseMessageContent(content);
     expect(result.report).toEqual({
       summary: "要約テスト",
-      stance: "for",
-      role: "general_citizen",
       role_description: "一般市民",
       role_title: "市民",
-      opinions: [{ title: "意見", content: "内容" }],
+      // 旧メッセージに無い項目は null で補う
+      opinions: [
+        {
+          title: "意見",
+          content: "内容",
+          contextual_quote: null,
+          richness: null,
+          concern: null,
+          proposal: null,
+          reasoning_types: null,
+        },
+      ],
     });
     expect(result.text).toBe("レポートです");
   });
@@ -192,8 +165,6 @@ describe("parseMessageContent", () => {
       text: "テスト",
       report: {
         summary: "要約",
-        stance: "neutral",
-        role: null,
         role_description: null,
         role_title: null,
         opinions: [],
@@ -210,8 +181,6 @@ describe("parseMessageContent", () => {
       text: "テスト",
       report: {
         summary: null,
-        stance: null,
-        role: null,
         role_description: null,
         role_title: null,
         opinions: [],
@@ -221,13 +190,27 @@ describe("parseMessageContent", () => {
     expect(result.report).toBeNull();
   });
 
+  it("AI が final_text を書いていた旧メッセージで見出しが無ければ、本文を見出しにする", () => {
+    const content = JSON.stringify({
+      text: "テスト",
+      report: {
+        summary: null,
+        final_text: "提出する意見の本文",
+        role_description: null,
+        role_title: null,
+        opinions: [],
+      },
+    });
+    const result = parseMessageContent(content);
+    expect(result.report?.summary).toBe("提出する意見の本文");
+    expect(result.report).not.toHaveProperty("final_text");
+  });
+
   it("reportのopinionsがnullの場合は空配列に変換される", () => {
     const content = JSON.stringify({
       text: "テスト",
       report: {
         summary: "要約あり",
-        stance: null,
-        role: null,
         role_description: null,
         role_title: null,
         opinions: null,

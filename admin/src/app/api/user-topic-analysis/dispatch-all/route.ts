@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
-import { executeTopicAnalysisJob } from "@/lib/topic-analysis-batch";
+import { dispatchAllUserTopicAnalysis } from "@/features/user-topic-analysis/server/services/dispatch-all-user-topic-analysis";
+import type { TopicAnalysisStrategy } from "@/features/user-topic-analysis/server/services/dispatch-user-topic-analysis";
 
 export const maxDuration = 60;
 
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
 
   // ボディは任意（空なら既定 incremental）。空文字以外は JSON として厳密に検証し、
   // 不正な JSON は高コストな副作用の前に 400 で弾く（握り潰して既定実行しない）。
-  let strategy: "full" | "incremental" = "incremental";
+  let strategy: TopicAnalysisStrategy = "incremental";
   const text = await request.text();
   if (text.trim() !== "") {
     let parsed: unknown;
@@ -45,10 +46,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    await executeTopicAnalysisJob([
-      "--mode=analyze-all",
-      `--strategy=${strategy}`,
-    ]);
+    await dispatchAllUserTopicAnalysis({ strategy });
     return json({ started: true, strategy });
   } catch (error) {
     console.error("[UserTopicAnalysis] dispatch-all failed:", error);
