@@ -1,14 +1,14 @@
 "use client";
 
 import { COPYRIGHT_TEXT, SITE_NAME } from "@mirai-gikai/branding/site";
-import { logoImageProps } from "@/lib/logo";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { logoImageProps } from "@/lib/logo";
 import { isInterviewPage } from "@/lib/page-layout-utils";
 import { routes } from "@/lib/routes";
-import { policyLinks, primaryLinks } from "./footer.config";
+import { footerLinks } from "./footer.config";
 
 export function Footer() {
   const pathname = usePathname();
@@ -18,44 +18,46 @@ export function Footer() {
   }
 
   return (
-    <footer className="bg-secondary text-foreground">
-      <div className="mx-auto flex w-full max-w-[500px] flex-col items-center px-6 py-14 pb-20 text-center">
-        <FooterLogoSection />
-        <FooterPrimaryLinks />
-        <FooterPolicies />
-        <FooterCopyright />
+    <footer className="bg-background text-foreground">
+      {/* 施策ページでは画面の下に AIチャットの入力欄が固定されるので、隠れないだけの余白を下に残す */}
+      <div className="mx-auto flex w-full max-w-[500px] flex-col items-center px-4 pt-8 pb-20 text-center">
+        <FooterLogo />
+        <FooterLinks />
+        <FooterNotes />
       </div>
     </footer>
   );
 }
 
-function FooterLogoSection() {
+function FooterLogo() {
   return (
-    <div className="flex flex-col items-center text-center mb-9">
-      <Link href={routes.home()} aria-label={`${SITE_NAME} トップページ`}>
-        <Image alt={SITE_NAME} {...logoImageProps("full", 76)} />
-      </Link>
-    </div>
+    <Link
+      href={routes.home()}
+      aria-label={`${SITE_NAME} トップページ`}
+      className="mb-2"
+    >
+      <Image alt={SITE_NAME} {...logoImageProps("full", 64)} />
+    </Link>
   );
 }
 
-function FooterPrimaryLinks() {
+function FooterLinks() {
   return (
-    <nav aria-label="主要リンク" className="w-full mb-5">
-      <ul
-        className="
-      flex flex-col items-center gap-3 text-[14px] font-bold text-foreground
-      md:flex-row md:justify-center md:gap-5
-      "
-      >
-        {primaryLinks.map((link) => (
-          <li key={link.label}>
+    <nav aria-label="フッター" className="mb-2">
+      <ul className="flex flex-wrap justify-center gap-x-1.5 text-[11px] font-bold">
+        {footerLinks.map((link, index) => (
+          <li key={link.href} className="flex items-center gap-1.5">
             <Link
               href={link.href as Route}
-              className="transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="py-1 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {link.label}
             </Link>
+            {index < footerLinks.length - 1 && (
+              <span aria-hidden="true" className="text-muted-foreground">
+                |
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -63,42 +65,26 @@ function FooterPrimaryLinks() {
   );
 }
 
-function FooterPolicies() {
+function FooterNotes() {
   return (
-    <div className="flex flex-col items-center text-[12px] font-bold text-foreground mb-5">
-      <ul className="flex flex-wrap justify-center gap-x-2 gap-y-1">
-        {policyLinks.map((policy, index) => (
-          <li key={policy.label} className="flex items-center gap-2">
-            <Link
-              href={policy.href as Route}
-              className="transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {policy.label}
-            </Link>
-            {index < policyLinks.length - 1 ? <span>｜</span> : null}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function FooterCopyright() {
-  return (
-    <div className="flex flex-col gap-2 text-center text-xs font-medium text-foreground">
-      <p className="text-caption opacity-80">
-        これは政党チームみらいが運営しているものではありません（本家「
-        <a
-          href="https://gikai.team-mir.ai/"
-          target="_blank"
-          rel="noreferrer"
-          className="underline hover:opacity-100"
-        >
-          みらい議会
-        </a>
-        」）
+    <div className="flex flex-col gap-3">
+      <p className="text-[11px] leading-[1.7] text-muted-foreground">
+        これは政党チームみらいが運営しているものではありません
+        {/* リンクの途中で折り返さないよう、かっこの中をひとまとまりにする */}
+        <span className="inline-block">
+          （本家「
+          <a
+            href="https://gikai.team-mir.ai/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            みらい議会
+          </a>
+          」）
+        </span>
       </p>
-      <div>{COPYRIGHT_TEXT}</div>
+      <p className="text-[10px]">{COPYRIGHT_TEXT}</p>
     </div>
   );
 }
