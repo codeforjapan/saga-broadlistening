@@ -1,4 +1,5 @@
 import type { BrandThemes, Theme } from "./theme-types";
+import { FONT_FAMILIES } from "./typography";
 
 /**
  * 自治体ごとのテーマの値。fork 先はこのファイルを書き換える。
@@ -10,9 +11,8 @@ import type { BrandThemes, Theme } from "./theme-types";
  * 仕組みは theme-types.ts を参照。
  */
 
-const ZEN_MARU_GOTHIC =
-  "var(--font-zen-maru-gothic), var(--font-noto-sans-jp), system-ui, sans-serif";
-const NOTO_SANS_JP = "var(--font-noto-sans-jp), system-ui, sans-serif";
+const NOTO_SANS_JP = FONT_FAMILIES.sans;
+const ZEN_MARU_GOTHIC = `'Zen Maru Gothic HwKana', var(--font-zen-maru-gothic), ${NOTO_SANS_JP}`;
 
 /**
  * `primary-foreground` が `base-ink` である点が最重要。`sky-400` は対白 2.0:1 しかなく、

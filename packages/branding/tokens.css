@@ -37,8 +37,8 @@
   --color-system-warning: #b26a00;
 
   /* 書体（実体は各アプリの next/font が定義する変数） */
-  --font-sans: var(--font-noto-sans-jp), system-ui, sans-serif;
-  --font-quote: var(--font-noto-serif-jp), serif;
+  --font-sans: 'Noto Sans JP HwKana', var(--font-noto-sans-jp), system-ui, sans-serif;
+  --font-quote: 'Noto Serif JP HwKana', var(--font-noto-serif-jp), serif;
 
   /* サイズ・行間スケール（行間は倍率指定。ルビON/OFFで崩れないため） */
   --text-h1: 1.75rem;
@@ -121,7 +121,7 @@
   --input: var(--color-base-ink-muted);
   --ring: var(--color-sky-700);
   --decor: var(--color-sky-400);
-  --heading-font: var(--font-zen-maru-gothic), var(--font-noto-sans-jp), system-ui, sans-serif;
+  --heading-font: 'Zen Maru Gothic HwKana', var(--font-zen-maru-gothic), 'Noto Sans JP HwKana', var(--font-noto-sans-jp), system-ui, sans-serif;
   --page-background: var(--color-base-surface);
 }
 
@@ -149,7 +149,7 @@
   --input: var(--color-base-ink-muted);
   --ring: var(--color-emerald-700);
   --decor: var(--color-emerald-400);
-  --heading-font: var(--font-noto-sans-jp), system-ui, sans-serif;
+  --heading-font: 'Noto Sans JP HwKana', var(--font-noto-sans-jp), system-ui, sans-serif;
   --page-background: linear-gradient(180deg, var(--color-emerald-100) 0, var(--color-emerald-50) 360px, var(--color-base-white) 1200px);
 }
 
