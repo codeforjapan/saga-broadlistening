@@ -1,4 +1,5 @@
 import { relatedLinksSchema } from "@mirai-gikai/shared/policy/related-links";
+import { toFullWidthKana } from "@mirai-gikai/shared/text/to-full-width-kana";
 import type { Database } from "@mirai-gikai/supabase";
 import { z } from "zod";
 
@@ -15,6 +16,7 @@ export type BillPublishStatus = "draft" | "published";
 const billBaseSchema = z.object({
   name: z
     .string()
+    .overwrite(toFullWidthKana)
     .min(1, "施策名は必須です")
     .max(200, "施策名は200文字以内で入力してください"),
   slug: z

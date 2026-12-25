@@ -192,6 +192,10 @@
       "types": "./src/policy/related-links.ts",
       "default": "./src/policy/related-links.ts"
     },
+    "./text/to-full-width-kana": {
+      "types": "./src/text/to-full-width-kana.ts",
+      "default": "./src/text/to-full-width-kana.ts"
+    },
     "./url/is-http-url": {
       "types": "./src/url/is-http-url.ts",
       "default": "./src/url/is-http-url.ts"

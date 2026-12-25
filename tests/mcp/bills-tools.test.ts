@@ -9,6 +9,7 @@ import {
   createTestPolicyTag,
   createTestPolicyWithConfig,
   createTestTag,
+  uniqueSuffix,
 } from "../supabase/utils";
 import { createTestRegistry, type TestMcpRegistry } from "./utils";
 
@@ -125,6 +126,25 @@ describe("MCP bills tools", () => {
   });
 
   describe("create_bill", () => {
+    it("施策名の半角カナを全角にして保存する", async () => {
+      const { bill } = await registry.callTool<{ bill: { id: string } }>(
+        "create_bill",
+        {
+          name: "ﾄﾋﾟｯｸｽ",
+          slug: `mcp-kana-${uniqueSuffix()}`,
+          is_featured: false,
+        }
+      );
+      policyIds.push(bill.id);
+
+      const { data } = await adminClient
+        .from("policies")
+        .select("name")
+        .eq("id", bill.id)
+        .single();
+      expect(data?.name).toBe("トピックス");
+    });
+
     it("担当部署・問い合わせ先・AI質問可否を保存する", async () => {
       const suffix = Date.now();
       const result = await registry.callTool<{
@@ -185,6 +205,23 @@ describe("MCP bills tools", () => {
   });
 
   describe("update_bill", () => {
+    it("施策名の半角カナを全角にして保存する", async () => {
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+
+      await registry.callTool("update_bill", {
+        billId: policy.id,
+        name: "ﾄﾋﾟｯｸｽ",
+      });
+
+      const { data } = await adminClient
+        .from("policies")
+        .select("name")
+        .eq("id", policy.id)
+        .single();
+      expect(data?.name).toBe("トピックス");
+    });
+
     it("name と department を更新する", async () => {
       const policy = await createTestPolicy({ name: "更新前" });
       policyIds.push(policy.id);
@@ -316,6 +353,32 @@ describe("MCP bills tools", () => {
       const normal = data?.find((c) => c.difficulty_level === "normal");
       expect(normal?.title).toBe("ふつうタイトル");
       expect(hard?.summary).toBe("難しい要約");
+    });
+
+    it("半角カナを全角にして保存する", async () => {
+      const policy = await createTestPolicy();
+      policyIds.push(policy.id);
+
+      await registry.callTool("update_bill_contents", {
+        billId: policy.id,
+        normal: {
+          title: "ﾄﾋﾟｯｸｽ#1 若者支援",
+          summary: "ｶﾞｲﾄﾞ",
+          content: "## ﾃﾞｰﾀ",
+        },
+        hard: { title: "", summary: "", content: "" },
+      });
+
+      const { data } = await adminClient
+        .from("policy_contents")
+        .select("title, summary, content")
+        .eq("policy_id", policy.id)
+        .single();
+      expect(data).toEqual({
+        title: "トピックス#1 若者支援",
+        summary: "ガイド",
+        content: "## データ",
+      });
     });
 
     it("title/summary/content がすべて空の難易度はスキップする", async () => {

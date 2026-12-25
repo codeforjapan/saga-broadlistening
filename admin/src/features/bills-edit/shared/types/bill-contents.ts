@@ -1,3 +1,4 @@
+import { toFullWidthKana } from "@mirai-gikai/shared/text/to-full-width-kana";
 import type { Database } from "@mirai-gikai/supabase";
 import { z } from "zod";
 
@@ -15,16 +16,19 @@ export type DifficultyLevel = "normal" | "hard";
 export const billContentUpdateSchema = z.object({
   title: z
     .string()
+    .overwrite(toFullWidthKana)
     .max(200, "タイトルは200文字以内で入力してください")
     .optional()
     .default(""),
   summary: z
     .string()
+    .overwrite(toFullWidthKana)
     .max(500, "要約は500文字以内で入力してください")
     .optional()
     .default(""),
   content: z
     .string()
+    .overwrite(toFullWidthKana)
     .max(50000, "内容は50000文字以内で入力してください")
     .optional()
     .default(""),
