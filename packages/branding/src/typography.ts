@@ -6,12 +6,15 @@
  *
  * ## 書体の受け渡し（web / admin 共通の約束）
  *
- * 実体は各アプリの `next/font/google` が定義するCSS変数を参照する。
+ * 実体は各アプリの `next/font` が定義するCSS変数を参照する。
  * 両アプリは以下の変数名で書体を公開すること。
  *
  * - `--font-noto-sans-jp`      本文（Noto Sans JP）
  * - `--font-zen-maru-gothic`   みてみての見出し（Zen Maru Gothic）
  * - `--font-noto-serif-jp`     引用（Noto Serif JP。web のみ利用）
+ *
+ * 名前に `HwKana` が付く書体は半角カナだけの補助フォント（`fonts.css`）で、
+ * 元の書体より前に置く（#332）。
  */
 
 /**
@@ -19,8 +22,8 @@
  * 見出しの書体はテーマごとに変えるため themes.ts の `headingFont` にある。
  */
 export const FONT_FAMILIES = {
-  sans: "var(--font-noto-sans-jp), system-ui, sans-serif",
-  quote: "var(--font-noto-serif-jp), serif",
+  sans: "'Noto Sans JP HwKana', var(--font-noto-sans-jp), system-ui, sans-serif",
+  quote: "'Noto Serif JP HwKana', var(--font-noto-serif-jp), serif",
 } as const;
 
 /**

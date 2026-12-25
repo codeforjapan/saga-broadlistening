@@ -1,0 +1,33 @@
+/*
+ * 半角カナだけの補助フォント（#332）
+ *
+ * next/font/google の分割配信では「ﾋ」と「ﾟ」が別々のファイルに入り、「ﾋﾟ」が
+ * 豆腐になることがあるため、1ファイルにまとめたものを元の書体より前に置いて使う。
+ * unicode-range により、半角カナがあるページでだけダウンロードされる。
+ * next/font/local は Turbopack で unicode-range を出力できないため、ここに直接書く。
+ * フォントは scripts/build-half-width-kana-fonts.py で作る。
+ */
+
+@font-face {
+  font-family: "Noto Sans JP HwKana";
+  src: url("./fonts/noto-sans-jp-hwkana.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+FF61-FF9F;
+}
+
+@font-face {
+  font-family: "Zen Maru Gothic HwKana";
+  src: url("./fonts/zen-maru-gothic-hwkana.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+FF61-FF9F;
+}
+
+@font-face {
+  font-family: "Noto Serif JP HwKana";
+  src: url("./fonts/noto-serif-jp-hwkana.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+FF61-FF9F;
+}
