@@ -94,6 +94,15 @@ describe("書体", () => {
     expect(FONT_FAMILIES.sans).toContain("--font-noto-sans-jp");
   });
 
+  it("半角カナの補助フォントを元の書体より前に置く（#332）", () => {
+    expect(FONT_FAMILIES.sans).toMatch(
+      /^'Noto Sans JP HwKana', var\(--font-noto-sans-jp\),/
+    );
+    expect(FONT_FAMILIES.quote).toMatch(
+      /^'Noto Serif JP HwKana', var\(--font-noto-serif-jp\),/
+    );
+  });
+
   it("すべてフォールバックを明示している", () => {
     for (const [name, value] of Object.entries(FONT_FAMILIES)) {
       expect(value.split(",").length, name).toBeGreaterThanOrEqual(2);

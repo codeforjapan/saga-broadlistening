@@ -82,6 +82,15 @@ describe("brand.themes.ts の値", () => {
     expect(headingFont).toContain("--font-noto-sans-jp");
   });
 
+  it("見出しは半角カナの補助フォントを元の書体の直前に置く（#332）", () => {
+    const sans = "'Noto Sans JP HwKana', var(--font-noto-sans-jp),";
+
+    expect(resolveTheme("default").headingFont).toContain(
+      `'Zen Maru Gothic HwKana', var(--font-zen-maru-gothic), ${sans}`
+    );
+    expect(resolveTheme("interview").headingFont).toContain(sans);
+  });
+
   it.each(THEME_NAMES)(
     "%s の見出しは読めない環境でも本文書体にフォールバックする",
     (theme) => {

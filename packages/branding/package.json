@@ -10,6 +10,7 @@
   },
   "exports": {
     "./tokens.css": "./tokens.css",
+    "./fonts.css": "./fonts.css",
     "./brand-meta": {
       "types": "./src/brand-meta.ts",
       "default": "./src/brand-meta.ts"
