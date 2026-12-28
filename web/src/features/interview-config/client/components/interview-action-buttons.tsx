@@ -22,6 +22,7 @@ interface InterviewActionButtonsProps {
 const START_BUTTON_CLASS =
   "w-full rounded-[100px] h-[48px] px-6 font-bold text-[15px] hover:opacity-90 transition-opacity flex items-center justify-center gap-4";
 
+/** 施策の LP の開始・再開ボタン。テーマの扉は KikaseteActions を使う（#336） */
 export function InterviewActionButtons({
   target,
   sessionInfo,

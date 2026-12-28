@@ -10,6 +10,10 @@ import {
 import { getInterviewChatLink } from "@/features/interview-config/shared/utils/interview-links";
 import { archiveInterviewSession } from "../../server/actions/archive-interview-session";
 
+/**
+ * 施策の LP の「もう一度最初から回答する」。アーカイブだけしてチャットへ移る。
+ * LP には同意文がないので、同意と作成はチャットの開始画面に任せる（扉は useStartInterview）。
+ */
 export function useArchiveAndNavigate(
   sessionId: string,
   target: InterviewTarget

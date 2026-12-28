@@ -149,7 +149,7 @@
   --input: var(--color-base-ink-muted);
   --ring: var(--color-emerald-700);
   --decor: var(--color-emerald-400);
-  --heading-font: 'Noto Sans JP HwKana', var(--font-noto-sans-jp), system-ui, sans-serif;
+  --heading-font: 'Zen Maru Gothic HwKana', var(--font-zen-maru-gothic), 'Noto Sans JP HwKana', var(--font-noto-sans-jp), system-ui, sans-serif;
   --page-background: linear-gradient(180deg, var(--color-emerald-100) 0, var(--color-emerald-50) 360px, var(--color-base-white) 1200px);
 }
 

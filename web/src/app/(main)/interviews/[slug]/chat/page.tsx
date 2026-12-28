@@ -10,13 +10,14 @@ import { getInterviewQuestions } from "@/features/interview-config/server/loader
 import { themeInterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
 import { selectPrimaryPolicyId } from "@/features/interview-config/shared/utils/interview-visibility";
-import { InterviewChatStart } from "@/features/interview-session/client/components/interview-chat-start";
 import { InterviewSessionErrorView } from "@/features/interview-session/client/components/interview-session-error-view";
 import { InterviewChatSession } from "@/features/interview-session/server/components/interview-chat-session";
-import { initializeInterviewChat } from "@/features/interview-session/server/loaders/initialize-interview-chat";
+import {
+  type InitializeInterviewChatResult,
+  initializeInterviewChat,
+} from "@/features/interview-session/server/loaders/initialize-interview-chat";
 import { InterviewParticipationDeniedError } from "@/features/interview-session/server/services/resolve-interview-participation";
 import { interviewChatViewport } from "@/features/interview-session/shared/constants/interview-chat-viewport";
-import { routes } from "@/lib/routes";
 import { setupRequestTelemetry } from "@/lib/telemetry/register";
 
 interface ThemeChatPageProps {
@@ -44,52 +45,44 @@ export default async function ThemeChatPage({ params }: ThemeChatPageProps) {
 
   const target = themeInterviewTarget(slug);
 
+  let chat: InitializeInterviewChatResult;
   try {
     // 最初の質問を生成する LLM 呼び出しがこの描画中に走るので、そのトレースを送れるようにする
     await setupRequestTelemetry();
-    const chat = await initializeInterviewChat(config, bill);
-
-    if (chat.kind === "start") {
-      return (
-        <InterviewChatStart
-          target={target}
-          interviewConfig={config}
-          // テーマにつながる施策（親施策）があればそのページ、なければきかせてページへ
-          themeHref={
-            policyId ? routes.billDetail(policyId) : getInterviewLPLink(target)
-          }
-        />
-      );
-    }
-
-    const { session, messages } = chat;
-    return (
-      <InterviewChatSession
-        target={target}
-        interviewConfigId={config.id}
-        bill={
-          bill
-            ? { id: bill.id, title: bill.bill_content?.title ?? bill.name }
-            : null
-        }
-        sessionId={session.id}
-        initialMessages={messages}
-        totalQuestions={questions.length}
-        estimatedDuration={config.estimated_duration}
-        sessionStartedAt={session.started_at}
-        hasRated={session.rating != null}
-        ratingEnabled={config.rating_enabled}
-        chatLogPublic={config.chat_log_public}
-        initialStage={session.stage}
-      />
-    );
+    chat = await initializeInterviewChat(config, bill);
   } catch (error) {
-    // 参加条件を満たさない場合は回答を始めずに LP へ戻す。
-    // LP 側の案内（回答ボタンの差し替え）は #145 で対応する
+    // 参加条件を満たさない場合は回答を始めずに扉へ戻す（扉に回答方法の案内がある、#145）
     if (error instanceof InterviewParticipationDeniedError) {
       redirect(getInterviewLPLink(target) as Route);
     }
     console.error("Failed to initialize interview session (theme):", error);
     return <InterviewSessionErrorView target={target} />;
   }
+
+  // 同意と対話の開始は扉で行う。進行中のセッションがなければ扉へ戻す（#336）
+  if (chat.kind === "start") {
+    redirect(getInterviewLPLink(target) as Route);
+  }
+
+  const { session, messages } = chat;
+  return (
+    <InterviewChatSession
+      target={target}
+      interviewConfigId={config.id}
+      bill={
+        bill
+          ? { id: bill.id, title: bill.bill_content?.title ?? bill.name }
+          : null
+      }
+      sessionId={session.id}
+      initialMessages={messages}
+      totalQuestions={questions.length}
+      estimatedDuration={config.estimated_duration}
+      sessionStartedAt={session.started_at}
+      hasRated={session.rating != null}
+      ratingEnabled={config.rating_enabled}
+      chatLogPublic={config.chat_log_public}
+      initialStage={session.stage}
+    />
+  );
 }

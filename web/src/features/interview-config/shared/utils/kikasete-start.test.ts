@@ -12,18 +12,18 @@ describe("resolveKikaseteStart", () => {
     expect(
       resolveKikaseteStart({
         isOpen: true,
-        startHref: "/interviews/wakamono-shien/chat",
+        startHref: "/interviews/wakamono-shien",
         resultHref: "/interviews/wakamono-shien/summary",
         participation: { kind: "allowed" },
       })
-    ).toEqual({ kind: "link", href: "/interviews/wakamono-shien/chat" });
+    ).toEqual({ kind: "link", href: "/interviews/wakamono-shien" });
   });
 
   it("参加条件を満たさなければアプリからの回答方法の案内にする", () => {
     expect(
       resolveKikaseteStart({
         isOpen: true,
-        startHref: "/interviews/wakamono-shien/chat",
+        startHref: "/interviews/wakamono-shien",
         resultHref: "/interviews/wakamono-shien/summary",
         participation: guide,
       })
@@ -35,7 +35,7 @@ describe("resolveKikaseteStart", () => {
       expect(
         resolveKikaseteStart({
           isOpen: false,
-          startHref: "/interviews/wakamono-shien/chat",
+          startHref: "/interviews/wakamono-shien",
           resultHref: "/interviews/wakamono-shien/summary",
           participation,
         })
