@@ -1,6 +1,6 @@
 import type { InterviewStage } from "../schemas";
 
-/** 進捗バーの上に出す段階のラベル。トピック名は出さない（#273） */
+/** 段階の名前。進捗バーの上のロゴの代替テキストに入れる。トピック名は使わない（#273） */
 export const INTERVIEW_STAGE_LABELS = {
   intro: "はじめに",
   deepen: "もう少し聞かせて",
