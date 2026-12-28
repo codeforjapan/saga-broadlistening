@@ -1,7 +1,7 @@
 import { CHAT_AVATAR_SRC } from "@mirai-gikai/branding/assets";
 import Image from "next/image";
 
-/** インタビューのAIの聞き手のアイコン。チャット・開始画面・会話ログで同じものを出す */
+/** インタビューのAIの聞き手のアイコン（スマホ32px・PC36px）。チャット・開始画面・会話ログで同じものを出す */
 export function ChatAiAvatar() {
   return (
     <Image
@@ -9,7 +9,7 @@ export function ChatAiAvatar() {
       alt="AI"
       width={36}
       height={36}
-      className="rounded-full"
+      className="size-8 rounded-full md:size-9"
     />
   );
 }
