@@ -30,7 +30,8 @@ export type BrandConfig = {
   keywords: string[];
   /**
    * きかせてのまとめ確認（STEP 2）で選んでもらう「住んでいるエリア」の選択肢。
-   * value は DB（user_profiles.area）に保存するコードなので、一度使い始めたら変えないこと
+   * value は DB（user_profiles.area）に保存するコードなので、一度使い始めたら変えないこと。
+   * 「回答しない」は web 側で最後に足すので、ここには書かない
    */
   respondentAreaOptions: ReadonlyArray<{ value: string; label: string }>;
   assets: {

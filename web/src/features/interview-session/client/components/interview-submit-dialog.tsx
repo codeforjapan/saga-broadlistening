@@ -55,7 +55,11 @@ export function InterviewSubmitDialog({
   };
 
   return (
-    <InterviewStepDialog open={open} onOpenChange={handleOpenChange}>
+    <InterviewStepDialog
+      open={open}
+      onOpenChange={handleOpenChange}
+      wide={step === 1}
+    >
       {step === 1 && (
         <InterviewStepFrame
           step={1}

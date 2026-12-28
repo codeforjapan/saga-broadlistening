@@ -6,6 +6,7 @@ import { MakePrivateModal } from "@/features/interview-report/client/components/
 import { MakePublicModal } from "@/features/interview-report/client/components/make-public-modal";
 import { InterviewSubmitDialog } from "@/features/interview-session/client/components/interview-submit-dialog";
 import type { UserProfileForm } from "@/features/user-profile/client/hooks/use-user-profile-form";
+import { EMPTY_USER_PROFILE_FORM_VALUES } from "@/features/user-profile/shared/constants/user-profile-options";
 import { ComponentShowcase } from "../../../_components/component-showcase";
 import { PreviewSection } from "../../../_components/preview-section";
 import { mockInterviewReport } from "../../../_lib/mock-data";
@@ -14,14 +15,14 @@ export default function PublicConsentModalPreview() {
   const [openConsent, setOpenConsent] = useState(false);
   const [openMakePublic, setOpenMakePublic] = useState(false);
   const [openMakePrivate, setOpenMakePrivate] = useState(false);
-  const [ageGroup, setAgeGroup] = useState("");
-  const [area, setArea] = useState("");
+  const [profileValues, setProfileValues] = useState(
+    EMPTY_USER_PROFILE_FORM_VALUES
+  );
   // 表示確認用なので保存はしない
   const profileForm: UserProfileForm = {
-    ageGroup,
-    setAgeGroup,
-    area,
-    setArea,
+    values: profileValues,
+    setValue: (name, value) =>
+      setProfileValues((current) => ({ ...current, [name]: value })),
     isLoaded: true,
     isSaving: false,
     save: async () => {},

@@ -4,8 +4,12 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { UserProfileForm } from "@/features/user-profile/client/hooks/use-user-profile-form";
+import { EMPTY_USER_PROFILE_FORM_VALUES } from "@/features/user-profile/shared/constants/user-profile-options";
 import type { InterviewReportViewData } from "../../shared/schemas";
 import { InterviewSubmitDialog } from "./interview-submit-dialog";
+
+// jsdom にないが、Radix の Select が開くときに呼ぶ
+Element.prototype.scrollIntoView = vi.fn();
 
 const report: InterviewReportViewData = {
   final_text: "共働きで、仕事と子育ての両立が難しいと感じています。",
@@ -13,10 +17,8 @@ const report: InterviewReportViewData = {
 
 function createProfileForm(): UserProfileForm {
   return {
-    ageGroup: "",
-    setAgeGroup: vi.fn(),
-    area: "",
-    setArea: vi.fn(),
+    values: EMPTY_USER_PROFILE_FORM_VALUES,
+    setValue: vi.fn(),
     isLoaded: true,
     isSaving: false,
     save: vi.fn(async () => {}),
@@ -75,6 +77,29 @@ describe("InterviewSubmitDialog", () => {
     expect(
       screen.queryByRole("button", { name: "AIとの対話に戻る" })
     ).not.toBeInTheDocument();
+  });
+
+  it("STEP 2 で4つの質問を順に出し、選んだ値を項目の名前と一緒に渡す", async () => {
+    const user = userEvent.setup();
+    const { profileForm } = renderDialog();
+    await user.click(screen.getByRole("button", { name: "この内容でOK" }));
+
+    const labels = [
+      "年代",
+      "性別",
+      "住んでいるエリア（大まかに）",
+      "CHIKAT以外で佐賀市に意見を届けたことがありますか？",
+    ];
+    const selects = screen.getAllByRole("combobox");
+    expect(selects).toHaveLength(labels.length);
+    for (const [index, label] of labels.entries()) {
+      expect(screen.getByLabelText(label)).toBe(selects[index]);
+    }
+
+    selects[3].focus();
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("option", { name: "ない" }));
+    expect(profileForm.setValue).toHaveBeenCalledWith("priorSubmission", "no");
   });
 
   it("前の属性を読み終えるまで「次へ」を押せない", async () => {
