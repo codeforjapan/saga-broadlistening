@@ -1,11 +1,8 @@
-import {
-  parseMessageContent,
-  toReportViewData,
-} from "../../shared/message-utils";
+import { parseMessageContent } from "../../shared/message-utils";
 import type { InterviewReportViewData } from "../../shared/schemas";
 
 // Re-export from shared for backwards compatibility
-export { parseMessageContent, toReportViewData };
+export { parseMessageContent };
 export { buildMessagesForApi } from "../../shared/utils/message-builders";
 
 /**

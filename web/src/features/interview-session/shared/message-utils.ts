@@ -1,14 +1,5 @@
-import { normalizeLegacyReport } from "@mirai-gikai/shared/interview-report/normalize-legacy-report";
 import type { InterviewReportViewData } from "./schemas";
-
-/**
- * AI のまとめから、回答者に見せる分だけを取り出す。見せる本文が無ければ null
- */
-export function toReportViewData(
-  report: { final_text?: string | null } | null | undefined
-): InterviewReportViewData | null {
-  return report?.final_text ? { final_text: report.final_text } : null;
-}
+import { parseStoredReport } from "./utils/report-extraction";
 
 /**
  * JSONとして保存されたメッセージをパースして、textとreportとquickRepliesに分離する
@@ -45,12 +36,7 @@ export function parseMessageContent(content: string): {
 
       return {
         text: parsed.text ?? "",
-        // 旧メッセージの report は、今の形にそろえてから読む
-        report: toReportViewData(
-          normalizeLegacyReport(
-            parsed.report
-          ) as Partial<InterviewReportViewData> | null
-        ),
+        report: parseStoredReport(parsed.report),
         quickReplies,
         questionId,
         topicTitle,

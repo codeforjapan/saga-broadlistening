@@ -103,6 +103,12 @@ const validSummaryResponse = JSON.stringify({
       {
         title: "賛成の理由",
         content: "社会全体の利益になると考える",
+        source_message_id: null,
+        contextual_quote: null,
+        richness: 70,
+        concern: null,
+        proposal: null,
+        reasoning_types: null,
       },
     ],
     content_richness: {

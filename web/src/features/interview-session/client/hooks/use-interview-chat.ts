@@ -11,7 +11,6 @@ import type { InterviewChatRequestParams } from "@/features/interview-session/sh
 import {
   buildMessagesForApi,
   type ConversationMessage,
-  toReportViewData,
 } from "../utils/message-utils";
 import { useInterviewRetry } from "./use-interview-retry";
 import { type InitialMessage, useParsedMessages } from "./use-parsed-messages";
@@ -101,7 +100,7 @@ export function useInterviewChat({
           id: `assistant-${Date.now()}`,
           role: "assistant",
           content: text ?? "",
-          report: shouldIncludeReport ? toReportViewData(report) : null,
+          report: shouldIncludeReport ? (report ?? null) : null,
           quickReplies: Array.isArray(quick_replies)
             ? quick_replies.filter(
                 (r): r is string => typeof r === "string" && r.length > 0

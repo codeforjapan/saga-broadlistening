@@ -1,24 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { parseMessageContent, toReportViewData } from "./message-utils";
+import { parseMessageContent } from "./message-utils";
 
-describe("toReportViewData", () => {
-  it("回答者に見せる本文だけを取り出す", () => {
-    const report = { final_text: "この施策に賛成です。", summary: "賛成" };
-    expect(toReportViewData(report)).toEqual({
-      final_text: "この施策に賛成です。",
-    });
-  });
-
-  it.each([
-    null,
-    undefined,
-    {},
-    { final_text: null },
-    { final_text: "" },
-  ])("%o のように見せる本文が無ければ null を返す", (report) => {
-    expect(toReportViewData(report)).toBeNull();
-  });
-});
+const report = {
+  final_text: "この施策に賛成です。",
+  summary: "賛成",
+  role_description: null,
+  role_title: "市民",
+  opinions: [],
+  content_richness: {
+    total: 80,
+    clarity: 70,
+    specificity: 60,
+    impact: 50,
+    constructiveness: 40,
+    reasoning: "テスト",
+  },
+};
 
 describe("parseMessageContent", () => {
   it("有効なJSONメッセージをパースする", () => {
@@ -72,48 +69,31 @@ describe("parseMessageContent", () => {
     });
   });
 
-  it("reportがある場合は、回答者に見せる本文だけを返す", () => {
-    const content = JSON.stringify({
-      text: "レポートです",
-      report: {
-        final_text: "本文テスト",
-        summary: "要約テスト",
-        role_title: "市民",
-        opinions: [{ title: "意見", content: "内容" }],
-        content_richness: { total: 80, clarity: 70 },
-      },
-    });
-    const result = parseMessageContent(content);
-    expect(result.report).toEqual({ final_text: "本文テスト" });
-    expect(result.text).toBe("レポートです");
-  });
-
-  it("reportが無効（全てnull/空）ならnullを返す", () => {
-    const content = JSON.stringify({
-      text: "テスト",
-      report: {
-        summary: null,
-        role_description: null,
-        role_title: null,
-        opinions: [],
-      },
-    });
-    const result = parseMessageContent(content);
-    expect(result.report).toBeNull();
+  it("reportがある場合は、textとあわせて返す", () => {
+    const result = parseMessageContent(
+      JSON.stringify({ text: "まとめました。", report })
+    );
+    expect(result.report).toEqual(report);
+    expect(result.text).toBe("まとめました。");
   });
 
   it("final_text が無い旧メッセージは、見出しを本文として返す", () => {
-    const content = JSON.stringify({
-      text: "テスト",
-      report: {
-        summary: "見出し",
-        role_description: null,
-        role_title: null,
-        opinions: [],
-      },
-    });
-    const result = parseMessageContent(content);
-    expect(result.report?.final_text).toBe("見出し");
+    const { final_text: _, ...oldReport } = report;
+    const result = parseMessageContent(
+      JSON.stringify({ text: "テスト", report: oldReport })
+    );
+    expect(result.report?.final_text).toBe("賛成");
+  });
+
+  it.each([
+    ["本文も見出しも無い", { ...report, final_text: null, summary: null }],
+    ["本文が空白だけ", { ...report, final_text: "　" }],
+    ["必須の項目が欠けている", { ...report, content_richness: undefined }],
+  ])("提出できないreport（%s）はnullを返す", (_, invalidReport) => {
+    const result = parseMessageContent(
+      JSON.stringify({ text: "テスト", report: invalidReport })
+    );
+    expect(result.report).toBeNull();
   });
 
   it("questionIdフィールド（キャメルケース）も後方互換で対応する", () => {
