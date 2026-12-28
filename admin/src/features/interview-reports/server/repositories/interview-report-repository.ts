@@ -553,7 +553,7 @@ export async function findReportForModerationScoringById(reportId: string) {
   const { data, error } = await supabase
     .from("opinions")
     .select(
-      "id, interview_session_id, summary, role_description, opinion_segments(opinion_index, title, content)"
+      "id, interview_session_id, final_text, summary, role_description, opinion_segments(opinion_index, title, content)"
     )
     .eq("id", reportId)
     .single();

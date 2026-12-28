@@ -11,6 +11,8 @@ type Message = {
 };
 
 type BuildModerationPromptParams = {
+  /** 提出された意見の本文（opinions.final_text） */
+  finalText: string | null;
   summary: string | null;
   opinions: Array<{ title: string; content: string }> | null;
   roleDescription: string | null;
@@ -39,6 +41,10 @@ export function buildModerationPrompt(
       .map((m) => `[${m.role}] ${m.content}`)
       .join("\n");
     parts.push(`## 会話ログ\n${messagesText}`);
+  }
+
+  if (params.finalText) {
+    parts.push(`## 提出された意見の本文\n${params.finalText}`);
   }
 
   if (params.summary) {

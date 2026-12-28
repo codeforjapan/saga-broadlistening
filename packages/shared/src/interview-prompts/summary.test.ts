@@ -111,6 +111,20 @@ describe("buildSummarySystemPrompt", () => {
     expect(result).toContain("assistant: 質問2");
   });
 
+  it("回答者に見せる final_text の書き方（一人称・推測禁止）がプロンプトに含まれる", () => {
+    const result = buildSummarySystemPrompt({
+      bill: makeBill(),
+      interviewConfig: { description: null },
+      messages: [],
+    });
+
+    expect(result).toContain("final_text（あなたの声のまとめ）");
+    expect(result).toContain("です・ます調の一人称の1つの文章");
+    expect(result).toContain(
+      "話していない事情・動機・希望・提案を推測で足さない"
+    );
+  });
+
   it("source_message_idの指示がプロンプトに含まれる", () => {
     const result = buildSummarySystemPrompt({
       bill: makeBill(),

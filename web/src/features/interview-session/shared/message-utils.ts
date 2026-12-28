@@ -2,18 +2,12 @@ import { normalizeLegacyReport } from "@mirai-gikai/shared/interview-report/norm
 import type { InterviewReportViewData } from "./schemas";
 
 /**
- * レポートが有効かどうかを判定（空オブジェクトや全てnullの場合はfalse）
+ * AI のまとめから、回答者に見せる分だけを取り出す。見せる本文が無ければ null
  */
-export function isValidReport(
-  report: InterviewReportViewData | null | undefined
-): report is InterviewReportViewData {
-  if (!report) return false;
-  return !!(
-    report.summary ||
-    report.role_description ||
-    report.role_title ||
-    report.opinions.length > 0
-  );
+export function toReportViewData(
+  report: { final_text?: string | null } | null | undefined
+): InterviewReportViewData | null {
+  return report?.final_text ? { final_text: report.final_text } : null;
 }
 
 /**
@@ -39,11 +33,6 @@ export function parseMessageContent(content: string): {
           : typeof parsed.questionId === "string" && parsed.questionId
             ? parsed.questionId
             : null;
-      // 旧メッセージの report も今の形にそろえる（AI が書いていた final_text など）
-      const rawReport = normalizeLegacyReport(parsed.report) as
-        | Partial<InterviewReportViewData>
-        | null
-        | undefined;
       const quickReplies = Array.isArray(parsed.quick_replies)
         ? parsed.quick_replies.filter(
             (r: unknown): r is string => typeof r === "string" && r.length > 0
@@ -54,25 +43,14 @@ export function parseMessageContent(content: string): {
           ? parsed.topic_title
           : null;
 
-      if (rawReport) {
-        // opinionsがnullの場合は空配列に変換（content_richnessは除外）
-        const report: InterviewReportViewData = {
-          summary: rawReport.summary ?? "",
-          role_description: rawReport.role_description ?? null,
-          role_title: rawReport.role_title ?? null,
-          opinions: rawReport.opinions ?? [],
-        };
-        return {
-          text: parsed.text ?? "",
-          report: isValidReport(report) ? report : null,
-          quickReplies,
-          questionId,
-          topicTitle,
-        };
-      }
       return {
         text: parsed.text ?? "",
-        report: null,
+        // 旧メッセージの report は、今の形にそろえてから読む
+        report: toReportViewData(
+          normalizeLegacyReport(
+            parsed.report
+          ) as Partial<InterviewReportViewData> | null
+        ),
         quickReplies,
         questionId,
         topicTitle,

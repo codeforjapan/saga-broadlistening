@@ -95,6 +95,7 @@ const validSummaryResponse = JSON.stringify({
   text: "インタビューのまとめです。ご協力ありがとうございました。",
   summary_response: "none",
   report: {
+    final_text: "この施策に賛成です。社会全体の利益になると思います。",
     summary: "テスト施策への意見",
     role_description: "一般市民として施策に関心がある",
     role_title: "会社員",

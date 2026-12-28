@@ -8,21 +8,7 @@ import type { InterviewReportViewData } from "../../shared/schemas";
 import { InterviewSubmitDialog } from "./interview-submit-dialog";
 
 const report: InterviewReportViewData = {
-  summary: "子育てと仕事の両立が難しい",
-  role_title: "会社員",
-  role_description: "共働きで子どもが2人いる",
-  opinions: [
-    {
-      title: "保育の時間を延ばしてほしい",
-      content: "夜まで預けたい",
-      source_message_id: null,
-      contextual_quote: null,
-      richness: null,
-      concern: null,
-      proposal: null,
-      reasoning_types: null,
-    },
-  ],
+  final_text: "共働きで、仕事と子育ての両立が難しいと感じています。",
 };
 
 function createProfileForm(): UserProfileForm {
@@ -59,34 +45,36 @@ function renderDialog(
 }
 
 describe("InterviewSubmitDialog", () => {
-  it("STEP 1 でまとめの中身を出す", () => {
+  it("STEP 1 でまとめの文章を出す", () => {
     renderDialog();
 
     expect(screen.getByText("STEP 1 / 3")).toBeInTheDocument();
-    expect(screen.getByText("子育てと仕事の両立が難しい")).toBeInTheDocument();
-    expect(screen.getByText("会社員")).toBeInTheDocument();
-    expect(
-      screen.getByText("1. 保育の時間を延ばしてほしい")
-    ).toBeInTheDocument();
+    expect(screen.getByText(report.final_text)).toBeInTheDocument();
   });
 
-  it("「直したいところを伝える」でモーダルを閉じる", async () => {
+  it("「あと少しです！」は STEP 2 から出す", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    expect(screen.queryByText("あと少しです！")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "この内容でOK" }));
+    expect(screen.getByText("あと少しです！")).toBeInTheDocument();
+  });
+
+  it("「AIとの対話に戻る」でモーダルを閉じる", async () => {
     const user = userEvent.setup();
     const { onOpenChange } = renderDialog();
 
-    await user.click(
-      screen.getByRole("button", { name: "直したいところを伝える" })
-    );
+    await user.click(screen.getByRole("button", { name: "AIとの対話に戻る" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("締めの発話のあと（直せないとき）は「直したいところを伝える」を出さない", () => {
+  it("締めの発話のあと（直せないとき）は「AIとの対話に戻る」を出さない", () => {
     renderDialog({ canRevise: false });
 
     expect(
-      screen.queryByRole("button", { name: "直したいところを伝える" })
+      screen.queryByRole("button", { name: "AIとの対話に戻る" })
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/直せます/)).not.toBeInTheDocument();
   });
 
   it("前の属性を読み終えるまで「次へ」を押せない", async () => {
@@ -95,7 +83,7 @@ describe("InterviewSubmitDialog", () => {
       profileForm: { ...createProfileForm(), isLoaded: false },
     });
 
-    await user.click(screen.getByRole("button", { name: /この内容で次へ/ }));
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
     expect(screen.getByRole("button", { name: /^次へ/ })).toBeDisabled();
   });
 
@@ -113,7 +101,7 @@ describe("InterviewSubmitDialog", () => {
     };
     const { setOpen } = renderDialog({ profileForm });
 
-    await user.click(screen.getByRole("button", { name: /この内容で次へ/ }));
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
     await user.click(screen.getByRole("button", { name: /^次へ/ }));
     await user.keyboard("{Escape}");
     setOpen(false);
@@ -127,7 +115,7 @@ describe("InterviewSubmitDialog", () => {
     const user = userEvent.setup();
     const { onSubmit, profileForm } = renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /この内容で次へ/ }));
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
     expect(screen.getByText("STEP 2 / 3")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /^次へ/ }));
@@ -144,7 +132,7 @@ describe("InterviewSubmitDialog", () => {
     const user = userEvent.setup();
     const { profileForm } = renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /この内容で次へ/ }));
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
     await user.click(screen.getByRole("button", { name: "スキップ" }));
 
     expect(profileForm.save).not.toHaveBeenCalled();
@@ -155,7 +143,7 @@ describe("InterviewSubmitDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByRole("button", { name: /この内容で次へ/ }));
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
     await user.click(screen.getByRole("button", { name: "スキップ" }));
     await user.click(screen.getByRole("button", { name: "戻る" }));
     expect(screen.getByText("STEP 2 / 3")).toBeInTheDocument();

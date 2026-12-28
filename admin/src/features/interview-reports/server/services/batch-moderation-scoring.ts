@@ -60,6 +60,7 @@ export async function runSingleModerationScoring(
   );
 
   const { system, user } = buildModerationPrompt({
+    finalText: report.final_text,
     summary: report.summary,
     opinions: [...report.opinion_segments]
       .sort((a, b) => a.opinion_index - b.opinion_index)
