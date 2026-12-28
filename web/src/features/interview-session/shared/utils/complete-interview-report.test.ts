@@ -6,6 +6,7 @@ import {
 } from "./complete-interview-report";
 
 const reportData = {
+  final_text: "この施策に賛成です。社会全体の利益になると思います。",
   summary: "賛成の立場",
   role_description: "一般市民として関心がある",
   role_title: "会社員",
@@ -44,8 +45,8 @@ describe("buildCompletedInterviewReportInsert", () => {
     expect(insert).toEqual(
       expect.objectContaining({
         interview_session_id: "session-1",
-        // 提出本文は見出しとトピックから組み立てる
-        final_text: "賛成の立場\n\n1. 賛成の理由\n社会全体の利益になる",
+        // STEP 1 で確認した文章を、そのまま提出本文にする
+        final_text: reportData.final_text,
         summary: "賛成の立場",
         is_public_by_user: true,
         is_public_by_admin: true,

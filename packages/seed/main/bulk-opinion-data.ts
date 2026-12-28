@@ -1,4 +1,3 @@
-import { buildFinalText } from "@mirai-gikai/shared/interview-report/build-final-text";
 import { randomUUID } from "node:crypto";
 import type { Database } from "@mirai-gikai/supabase";
 import { pickRespondent } from "../shared/respondents";
@@ -687,10 +686,7 @@ export function createRealisticOpinion(sessionId: string): OpinionSeed {
   return {
     opinion: {
       interview_session_id: sessionId,
-      final_text: buildFinalText({
-        summary: realisticPattern.summary,
-        opinions: realisticPattern.segments,
-      }),
+      final_text: joinSegmentContents(realisticPattern.segments),
       summary: realisticPattern.summary,
       role_title: realisticPattern.role_title,
       role_description: realisticPattern.role_description,
@@ -715,6 +711,11 @@ export function createRealisticOpinion(sessionId: string): OpinionSeed {
   };
 }
 
+/** 提出した意見の本文（opinions.final_text）を、論点の説明をつないだ1つの文章で作る */
+function joinSegmentContents(segments: { content: string }[]): string {
+  return segments.map((segment) => segment.content).join("");
+}
+
 /** 意見の公開レビュー状態（先頭 30 件のみ公開済みとして扱う） */
 const BULK_PUBLISHED_COUNT = 30;
 /** 職員が非公開にしたケースを作る位置 */
@@ -732,10 +733,7 @@ export function createBulkOpinions(sessionIds: string[]): OpinionSeed[] {
     return {
       opinion: {
         interview_session_id: sessionId,
-        final_text: buildFinalText({
-          summary: pattern.summary,
-          opinions: pattern.segments,
-        }),
+        final_text: joinSegmentContents(pattern.segments),
         summary: pattern.summary,
         role_title: pattern.role_title,
         role_description: pattern.role_description,

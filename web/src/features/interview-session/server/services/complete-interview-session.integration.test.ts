@@ -21,6 +21,7 @@ const contentRichness = {
 const validReportMessage = JSON.stringify({
   text: "インタビューのまとめです。",
   report: {
+    final_text: "この施策に賛成です。社会全体の利益になると思います。",
     summary: "テスト施策に賛成の立場",
     role_description: "一般市民として施策に関心がある",
     role_title: "会社員",
@@ -97,9 +98,9 @@ describe("completeInterviewSession 統合テスト", () => {
     // 戻り値を検証
     expect(report.interview_session_id).toBe(sessionId);
     expect(report.summary).toBe("テスト施策に賛成の立場");
-    // 提出本文は見出しとトピックから組み立てる
+    // STEP 1 で確認した文章が、そのまま提出本文になる
     expect(report.final_text).toBe(
-      "テスト施策に賛成の立場\n\n1. 賛成の理由\n社会全体の利益になると考える"
+      "この施策に賛成です。社会全体の利益になると思います。"
     );
 
     // DB 状態を検証: 意見が保存されていること

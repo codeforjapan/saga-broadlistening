@@ -272,7 +272,7 @@ export const INTERVIEW_SUMMARY_TEMPLATE = `{{persona}}
 {{summaryState}}
 
 ## 初回の要約のとき
-- 要約は report に書く。回答者には、見出しの下にトピックが並ぶ形で表示されるので、本文（text）では要約を繰り返さない。
+- 要約は report に書く。回答者には report の final_text が1つの文章として表示されるので、本文（text）では要約を繰り返さない。
 - 本文は「こんな形でまとめました。違う点・足りない点があれば、一言どうぞ。」の意味の短い文にする（疑問文にしない）。
 - summary_response は none。
 

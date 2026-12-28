@@ -198,6 +198,12 @@ export type DiverseRolesPlan = z.infer<typeof diverseRolesPlanSchema>;
  */
 export const simGeneratedReportSchema = z
   .object({
+    final_text: z
+      .string()
+      .nullable()
+      .describe(
+        "ユーザーが話した内容を、本人の意見として読める、です・ます調の一人称の1つの文章にまとめたもの"
+      ),
     summary: z
       .string()
       .nullable()

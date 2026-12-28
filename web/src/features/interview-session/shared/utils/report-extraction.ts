@@ -1,15 +1,19 @@
 import { normalizeLegacyReport } from "@mirai-gikai/shared/interview-report/normalize-legacy-report";
-import { z } from "zod";
 import { type InterviewReportData, interviewReportSchema } from "../schemas";
 
 /**
- * 保存済みメッセージからレポートを抽出するためのスキーマ
- * next_stageはレスポンス時のみ必要なため、抽出時は不要
+ * 保存済みの report を今の形にそろえて検証する。提出できない report は null。
+ * 画面に出すまとめと提出するまとめの両方がこれを使い、
+ * 回答者が確認した文章と違うものが提出されないようにする
  */
-const reportExtractionSchema = z.object({
-  text: z.string(),
-  report: interviewReportSchema,
-});
+export function parseStoredReport(
+  rawReport: unknown
+): InterviewReportData | null {
+  const result = interviewReportSchema.safeParse(
+    normalizeLegacyReport(rawReport)
+  );
+  return result.success ? result.data : null;
+}
 
 /**
  * メッセージからレポートを抽出する
@@ -18,16 +22,7 @@ export function extractReportFromMessage(
   content: string
 ): InterviewReportData | null {
   try {
-    const parsed = JSON.parse(content);
-    // 旧メッセージの report も今の形にそろえてから検証する（完了をブロックしない）
-    const result = reportExtractionSchema.safeParse(
-      parsed && typeof parsed === "object"
-        ? { ...parsed, report: normalizeLegacyReport(parsed.report) }
-        : parsed
-    );
-    if (result.success) {
-      return result.data.report;
-    }
+    return parseStoredReport(JSON.parse(content)?.report);
   } catch (e) {
     // JSONでない場合は無視
     console.error("Failed to parse report from message content", content, e);

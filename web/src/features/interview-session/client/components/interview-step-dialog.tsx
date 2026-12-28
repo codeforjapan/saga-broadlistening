@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 export const INTERVIEW_SUBMIT_TOTAL_STEPS = 3;
 
@@ -57,6 +58,9 @@ export function InterviewStepFrame({
   children,
   footer,
 }: InterviewStepFrameProps) {
+  // 「あと少しです！」と区切り線は STEP 2 から出す。STEP 1 はまとめを読むだけの画面（#338）
+  const isInputStep = step > 1;
+
   return (
     <>
       <div className="relative shrink-0 px-5 pt-6 text-center md:px-8 md:pt-8">
@@ -75,28 +79,35 @@ export function InterviewStepFrame({
         <p className="text-xs font-bold tracking-wider text-muted-foreground">
           STEP {step} / {INTERVIEW_SUBMIT_TOTAL_STEPS}
         </p>
-        <p className="mt-1 text-sm font-bold text-primary-accent">
-          あと少しです！
-        </p>
+        {isInputStep && (
+          <p className="mt-1 text-sm font-bold text-primary-accent">
+            あと少しです！
+          </p>
+        )}
         {title && (
-          <DialogTitle className="mt-1 text-xl font-bold leading-snug md:text-[22px]">
+          <DialogTitle className="mt-1 text-xl font-bold leading-normal md:text-[22px]">
             {title}
           </DialogTitle>
         )}
         {description ? (
-          <DialogDescription className="mt-1.5 text-[13px] leading-relaxed">
+          <DialogDescription className="mt-2 text-[13px] leading-[1.7] md:text-sm">
             {description}
           </DialogDescription>
         ) : (
           // 説明のないステップでも Radix の警告が出ないように空にしておく
           <DialogDescription className="sr-only" />
         )}
-        <div className="mt-4 h-px bg-border" />
+        {isInputStep && <div className="mt-4 h-px bg-border" />}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 md:px-8">
         {children}
       </div>
-      <div className="flex shrink-0 flex-col gap-1 border-t border-border px-5 pt-3 pb-4 md:px-8 md:pb-6">
+      <div
+        className={cn(
+          "flex shrink-0 flex-col gap-1 px-5 pt-3 pb-4 md:px-8 md:pb-6",
+          isInputStep && "border-t border-border"
+        )}
+      >
         {footer}
       </div>
     </>

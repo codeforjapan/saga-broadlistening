@@ -12,7 +12,7 @@ export type OpenDataInterviewItem = {
   roleTitle: string | null;
   roleDescription: string | null;
   summary: string | null;
-  /** 提出された意見の本文（見出しの下にトピックを並べた形） */
+  /** 回答者が確認して提出した意見の本文 */
   finalText: string;
   messages: OpenDataMessage[];
   createdAt: string;

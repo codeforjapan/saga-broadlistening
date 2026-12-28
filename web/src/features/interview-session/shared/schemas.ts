@@ -23,11 +23,9 @@ export type { InterviewReportData };
 
 export type InterviewContentRichness = ContentRichnessResult;
 
-// クライアント表示用の型（content_richnessはユーザーには表示しない）
-export type InterviewReportViewData = Omit<
-  InterviewReportData,
-  "content_richness"
->;
+// 回答者に見せるまとめ（STEP 1）。見せるのは本文だけで、ほかの項目は
+// 送信時にサーバーが保存済みのメッセージから読む
+export type InterviewReportViewData = Pick<InterviewReportData, "final_text">;
 
 // ステージ遷移の型
 export const interviewStageSchema = z.enum([

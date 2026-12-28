@@ -2,8 +2,8 @@
  * 保存済みの要約メッセージの report を、今の形にそろえる純粋関数。
  * 要約の形が変わっても、旧メッセージの表示・抽出（インタビュー完了）が壊れないようにする。
  *
- * - AI が書いていた final_text（提出本文）がある → 今はコードで組み立てるので落とす。
- *   見出し（summary）が無ければ、代わりにその本文を見出しにする
+ * - final_text（回答者が確認する本文）と summary（見出し）のどちらかが無い
+ *   → もう一方の文で補う（本文をコードで組み立てていた時期の report には final_text が無い）
  * - opinions に contextual_quote / richness / concern / proposal /
  *   reasoning_types が無い → null で補う（§4.0）
  *
@@ -14,13 +14,9 @@ export function normalizeLegacyReport(rawReport: unknown): unknown {
     return rawReport;
   }
 
-  const { final_text: legacyFinalText, ...report } = rawReport as Record<
-    string,
-    unknown
-  >;
-  if (!report.summary && typeof legacyFinalText === "string") {
-    report.summary = legacyFinalText;
-  }
+  const report = { ...rawReport } as Record<string, unknown>;
+  report.final_text ||= report.summary;
+  report.summary ||= report.final_text;
   if (Array.isArray(report.opinions)) {
     report.opinions = report.opinions.map((opinion) =>
       opinion && typeof opinion === "object"

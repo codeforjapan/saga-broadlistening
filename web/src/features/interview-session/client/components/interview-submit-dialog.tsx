@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Pencil } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { InterviewPublicConsentStep } from "@/features/interview-report/client/components/interview-public-consent-step";
@@ -32,7 +32,7 @@ interface InterviewSubmitDialogProps {
 
 /**
  * まとめの確認（STEP 1）→ 属性の質問（STEP 2）→ 公開設定（STEP 3）を1つのモーダルで進める（#274〜#276）。
- * 「直したいところを伝える」や閉じる操作ではモーダルを閉じ、次に開いたときは STEP 1 から始める
+ * 「AIとの対話に戻る」や閉じる操作ではモーダルを閉じ、次に開いたときは STEP 1 から始める
  */
 export function InterviewSubmitDialog({
   open,
@@ -59,38 +59,39 @@ export function InterviewSubmitDialog({
       {step === 1 && (
         <InterviewStepFrame
           step={1}
-          title="まとめを確認してください"
+          title="あなたの声がまとまりました！"
           description={
-            canRevise ? (
-              <>
-                AIがまとめたあなたの意見です。
-                <br />
-                違うところがあれば直せます。
-              </>
-            ) : (
-              "AIがまとめたあなたの意見です。"
-            )
+            <>
+              ちかっと話してくれたことを、
+              <br />
+              ひとつの意見にまとめました。
+            </>
           }
           footer={
             <>
-              <Button onClick={() => setStep(2)}>
-                この内容で次へ
+              <p className="mb-2 text-center text-[15px] font-bold md:text-base">
+                あなたの思いと合っていますか？
+              </p>
+              <Button
+                onClick={() => setStep(2)}
+                className="bg-decor text-base text-foreground"
+              >
+                この内容でOK
                 <ArrowRight className="size-5" />
               </Button>
               {canRevise && (
                 <Button
-                  variant="ghost"
+                  variant="link"
                   onClick={() => handleOpenChange(false)}
-                  className="text-muted-foreground"
+                  className="min-h-11 self-center font-normal text-muted-foreground"
                 >
-                  <Pencil />
-                  直したいところを伝える
+                  AIとの対話に戻る
                 </Button>
               )}
             </>
           }
         >
-          <InterviewSummary report={report} />
+          <InterviewSummary text={report.final_text} />
         </InterviewStepFrame>
       )}
       {step === 2 && (

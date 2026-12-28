@@ -1,3 +1,4 @@
+import { interviewReportSchema } from "../interview-report/schema";
 import { parseStructuredOutput, readSignals } from "./read-signals";
 import {
   buildQuickReplies,
@@ -116,11 +117,15 @@ export function buildSummaryTurnRecord({
   const questionId = result.resumed ? RESUME_TOPIC_ID : null;
   const topicTitle = result.resumed ? RESUME_TOPIC_TITLE : null;
 
+  // 項目が欠けたレポートは画面に出せないので残さない（残すと、回答者が見ていない
+  // 文章が提出されうる）。インタビューに戻るときも、要約の提示と取り違えないため残さない
+  const keepsReport =
+    !result.resumed && interviewReportSchema.safeParse(parsed?.report).success;
+
   const stored = {
     ...parsed,
     text: displayText(parsed, rawText),
-    // インタビューに戻るときはレポートを残さない（要約の提示と取り違えないため）
-    ...(result.resumed ? { report: null } : {}),
+    report: keepsReport ? parsed?.report : null,
     question_id: questionId,
     topic_title: topicTitle,
     quick_replies: [],

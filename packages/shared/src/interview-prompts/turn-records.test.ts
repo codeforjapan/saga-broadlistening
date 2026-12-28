@@ -24,6 +24,22 @@ const summaryReplyMetas: AssistantTurnMeta[] = [
   { questionId: null, stage: "summary" },
 ];
 
+const report = {
+  final_text: "仕事が忙しくて、考える余裕がありません。",
+  summary: "仕事が忙しくて余裕がない",
+  role_description: null,
+  role_title: null,
+  opinions: [],
+  content_richness: {
+    total: 50,
+    clarity: 50,
+    specificity: 50,
+    impact: 50,
+    constructiveness: 50,
+    reasoning: "短い回答",
+  },
+};
+
 function chatOutput(fields: Record<string, unknown>): string {
   return JSON.stringify({
     question_id: "Q2",
@@ -132,13 +148,34 @@ describe("buildSummaryTurnRecord", () => {
       rawText: JSON.stringify({
         text: "ありがとうございました。",
         summary_response: "agree",
-        report: { summary: "要約" },
+        report,
       }),
       summaryState,
     });
     expect(record.injected.next_stage).toBe("summary_complete");
     expect(record.sessionUpdate).toEqual({ stage: "summary_complete" });
-    expect(JSON.parse(record.content).report).toEqual({ summary: "要約" });
+    expect(JSON.parse(record.content).report).toEqual(report);
+  });
+
+  it("項目が欠けたレポートは残さない（画面に出ないまま提出されるのを防ぐ）", () => {
+    const { final_text: _, ...withoutText } = report;
+    const record = buildSummaryTurnRecord({
+      rawText: JSON.stringify({
+        text: "直しました。",
+        summary_response: "revise",
+        report: withoutText,
+      }),
+      summaryState: computeSummaryState({
+        topics,
+        metas: summaryReplyMetas,
+        phase: "reply",
+        forceClose: false,
+      }),
+    });
+    expect(JSON.parse(record.content)).toMatchObject({
+      text: "直しました。",
+      report: null,
+    });
   });
 
   it("インタビューに戻るときは再開の話題を開き、レポートを残さない", () => {
@@ -152,7 +189,7 @@ describe("buildSummaryTurnRecord", () => {
       rawText: JSON.stringify({
         text: "続けてどうぞ。",
         summary_response: "resume",
-        report: { summary: "要約" },
+        report,
       }),
       summaryState,
     });
@@ -177,7 +214,7 @@ describe("buildSummaryTurnRecord", () => {
       rawText: JSON.stringify({
         text: "まとめました。",
         summary_response: "none",
-        report: { summary: "要約" },
+        report,
       }),
       summaryState,
     });

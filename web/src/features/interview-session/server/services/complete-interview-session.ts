@@ -12,8 +12,8 @@ import {
 import { extractReportFromMessage } from "../../shared/utils/report-extraction";
 import {
   findInterviewMessagesBySessionIdDesc,
-  updateInterviewSessionCompleted,
   findOpinionPublicationStateBySessionId,
+  updateInterviewSessionCompleted,
   upsertInterviewReport,
 } from "../repositories/interview-session-repository";
 import { evaluateModerationScore } from "./evaluate-moderation-score";
@@ -57,6 +57,7 @@ export async function completeInterviewSession({
   try {
     const moderation = await Promise.race([
       evaluateModerationScore({
+        finalText: reportData.final_text,
         summary: reportData.summary,
         opinions: reportData.opinions,
         roleDescription: reportData.role_description,

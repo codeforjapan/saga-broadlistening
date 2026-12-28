@@ -2,36 +2,43 @@ import { describe, expect, it } from "vitest";
 import { normalizeLegacyReport } from "./normalize-legacy-report";
 
 describe("normalizeLegacyReport", () => {
-  it("AI が書いていた final_text は落とし、見出しはそのまま残す", () => {
+  it("本文（final_text）と見出し（summary）がそろっていれば、どちらもそのまま残す", () => {
     expect(
       normalizeLegacyReport({ summary: "見出し", final_text: "本文" })
-    ).toEqual({ summary: "見出し" });
+    ).toEqual({ summary: "見出し", final_text: "本文" });
   });
 
-  it("見出しが無ければ、final_text を見出しにする", () => {
-    expect(
-      normalizeLegacyReport({ summary: null, final_text: "本文" })
-    ).toEqual({ summary: "本文" });
-  });
-
-  it("見出しが空文字のときも、final_text を見出しにする", () => {
-    expect(normalizeLegacyReport({ summary: "", final_text: "本文" })).toEqual({
-      summary: "本文",
+  it.each([undefined, null, ""])("本文が %o なら、見出しを本文にする", (final_text) => {
+    expect(normalizeLegacyReport({ summary: "見出し", final_text })).toEqual({
+      summary: "見出し",
+      final_text: "見出し",
     });
   });
 
-  it("見出しも final_text も無ければ、見出しは空のまま（抽出の検証で弾かれる）", () => {
-    expect(normalizeLegacyReport({ summary: null })).toEqual({ summary: null });
+  it.each([undefined, null, ""])("見出しが %o なら、本文を見出しにする", (summary) => {
+    expect(normalizeLegacyReport({ summary, final_text: "本文" })).toEqual({
+      summary: "本文",
+      final_text: "本文",
+    });
+  });
+
+  it("本文も見出しも無ければ、空のまま（抽出の検証で弾かれる）", () => {
+    expect(normalizeLegacyReport({ summary: null, final_text: null })).toEqual({
+      summary: null,
+      final_text: null,
+    });
   });
 
   it("opinions に無い新しい項目を null で補い、ある項目は残す", () => {
     expect(
       normalizeLegacyReport({
         summary: "見出し",
+        final_text: "本文",
         opinions: [{ title: "t", content: "c", richness: 50 }],
       })
     ).toEqual({
       summary: "見出し",
+      final_text: "本文",
       opinions: [
         {
           title: "t",

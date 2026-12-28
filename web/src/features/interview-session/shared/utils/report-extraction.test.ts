@@ -5,6 +5,7 @@ describe("extractReportFromMessage", () => {
   const validReport = {
     text: "まとめです",
     report: {
+      final_text: "この施策には賛成です。",
       summary: "テスト要約",
       role_description: "一般市民です",
       role_title: "市民",
@@ -23,6 +24,7 @@ describe("extractReportFromMessage", () => {
   it("有効なJSONからレポートを抽出する（新フィールドが無い旧メッセージは null 補完）", () => {
     const result = extractReportFromMessage(JSON.stringify(validReport));
     expect(result).not.toBeNull();
+    expect(result?.final_text).toBe("この施策には賛成です。");
     expect(result?.summary).toBe("テスト要約");
     expect(result?.opinions).toHaveLength(1);
     expect(result?.content_richness.total).toBe(75);
@@ -30,14 +32,13 @@ describe("extractReportFromMessage", () => {
     expect(result?.opinions[0].contextual_quote).toBeNull();
   });
 
-  it("AI が final_text を書いていた旧メッセージも抽出でき、final_text は落とす", () => {
-    const legacy = {
-      ...validReport,
-      report: { ...validReport.report, final_text: "この施策には賛成です。" },
-    };
-    const result = extractReportFromMessage(JSON.stringify(legacy));
+  it("final_text が無い旧メッセージは、見出しを本文にする", () => {
+    const { final_text: _, ...legacyReport } = validReport.report;
+    const result = extractReportFromMessage(
+      JSON.stringify({ ...validReport, report: legacyReport })
+    );
+    expect(result?.final_text).toBe("テスト要約");
     expect(result?.summary).toBe("テスト要約");
-    expect(result).not.toHaveProperty("final_text");
   });
 
   it("見出しが null の旧メッセージは、final_text を見出しにする", () => {
@@ -46,7 +47,6 @@ describe("extractReportFromMessage", () => {
       report: {
         ...validReport.report,
         summary: null,
-        final_text: "この施策には賛成です。",
       },
     };
     const result = extractReportFromMessage(JSON.stringify(legacy));

@@ -27,6 +27,7 @@ describe("runSimulatedInterview model injection", () => {
   ])("要約モデル明示=%s でも注入モデルで認証なしに完走し、実モデルIDを記録する", async (explicitSummary) => {
     vi.stubEnv("AI_ALLOWED_PROVIDERS", "invalid-for-injected-models");
     const report = {
+      final_text: "安全性が大切だと思います。",
       summary: "要約",
       stance: "neutral",
       role: "general_citizen",
