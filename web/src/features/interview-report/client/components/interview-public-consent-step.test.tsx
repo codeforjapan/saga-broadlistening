@@ -7,26 +7,27 @@ import { InterviewStepDialog } from "@/features/interview-session/client/compone
 import { InterviewPublicConsentStep } from "./interview-public-consent-step";
 
 function renderStep(
-  overrides: {
-    isSubmitting?: boolean;
-    error?: string | null;
-    chatLogPublic?: boolean;
-  } = {}
+  overrides: { error?: string | null; chatLogPublic?: boolean } = {}
 ) {
   const onSubmit = vi.fn();
   const onBack = vi.fn();
-  render(
+  const renderWith = (isSubmitting: boolean) => (
     <InterviewStepDialog open onOpenChange={vi.fn()}>
       <InterviewPublicConsentStep
         chatLogPublic={overrides.chatLogPublic ?? false}
         onBack={onBack}
         onSubmit={onSubmit}
-        isSubmitting={overrides.isSubmitting ?? false}
+        isSubmitting={isSubmitting}
         error={overrides.error}
       />
     </InterviewStepDialog>
   );
-  return { onSubmit, onBack };
+  const { rerender } = render(renderWith(false));
+  return {
+    onSubmit,
+    onBack,
+    startSubmitting: () => rerender(renderWith(true)),
+  };
 }
 
 function noticeTexts() {
@@ -81,13 +82,19 @@ describe("InterviewPublicConsentStep", () => {
     expect(onBack).toHaveBeenCalled();
   });
 
-  it("送信中は、どちらのボタンも押せない", () => {
-    renderStep({ isSubmitting: true });
+  it.each([
+    ["公開して声を届ける", "公開せずに声を届ける"],
+    ["公開せずに声を届ける", "公開して声を届ける"],
+  ])("「%s」で送信中は、そのボタンに進み具合を出し、どの操作も受け付けない", async (chosen, other) => {
+    const user = userEvent.setup();
+    const { startSubmitting } = renderStep();
+
+    await user.click(screen.getByRole("button", { name: chosen }));
+    startSubmitting();
 
     expect(screen.getByRole("button", { name: "送信中..." })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "公開せずに声を届ける" })
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: other })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "戻る" })).toBeDisabled();
   });
 
   it("提出に失敗したらエラーを出す", () => {

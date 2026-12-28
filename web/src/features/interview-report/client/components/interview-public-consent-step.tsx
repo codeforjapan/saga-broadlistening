@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, Info } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   InterviewStepFrame,
@@ -26,10 +26,19 @@ export function InterviewPublicConsentStep({
   isSubmitting,
   error,
 }: InterviewPublicConsentStepProps) {
+  // 「送信中」は選んだほうのボタンに出す（非公開を選んだのに、公開で送ったように見せない）
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const submit = (isPublic: boolean) => {
+    setChosen(isPublic);
+    onSubmit(isPublic);
+  };
+  const isSending = (isPublic: boolean) => isSubmitting && chosen === isPublic;
+
   return (
     <InterviewStepFrame
       step={3}
       onBack={onBack}
+      isBackDisabled={isSubmitting}
       title={
         <>
           あなたの声をみんなに
@@ -42,20 +51,20 @@ export function InterviewPublicConsentStep({
         <>
           {error && <p className="mb-1 text-sm text-destructive">{error}</p>}
           <Button
-            onClick={() => onSubmit(true)}
+            onClick={() => submit(true)}
             disabled={isSubmitting}
             className={STEP_PRIMARY_BUTTON_CLASS}
           >
-            {isSubmitting ? "送信中..." : "公開して声を届ける"}
-            {!isSubmitting && <ArrowRight className="size-5" />}
+            {isSending(true) ? "送信中..." : "公開して声を届ける"}
+            {!isSending(true) && <ArrowRight className="size-5" />}
           </Button>
           <Button
             variant="ghost"
-            onClick={() => onSubmit(false)}
+            onClick={() => submit(false)}
             disabled={isSubmitting}
             className={STEP_SECONDARY_BUTTON_CLASS}
           >
-            公開せずに声を届ける
+            {isSending(false) ? "送信中..." : "公開せずに声を届ける"}
           </Button>
         </>
       }

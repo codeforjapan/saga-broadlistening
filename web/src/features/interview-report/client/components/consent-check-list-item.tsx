@@ -22,7 +22,7 @@ export function ConsentCheckListItem({ children }: { children: ReactNode }) {
 
 /**
  * 公開同意にオープンデータとしての第三者提供（二次利用）への同意が
- * 含まれることを知らせる告知。公開同意を求めるモーダルで共通利用する。
+ * 含まれることを知らせる告知。提出後に公開へ切り替えるモーダルで出す（STEP 3 からは #340 で外した）。
  */
 export function OpenDataNoticeItem() {
   return (

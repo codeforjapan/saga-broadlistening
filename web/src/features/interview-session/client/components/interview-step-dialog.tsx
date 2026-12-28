@@ -57,9 +57,10 @@ interface InterviewStepFrameProps {
   step: number;
   /** STEP 2・3 で左上に出す「戻る」 */
   onBack?: () => void;
-  /** 上部の見出し。なければ本文側で DialogTitle を出すこと */
-  title?: ReactNode;
-  description?: ReactNode;
+  /** 送信中など、戻れないあいだ true にする */
+  isBackDisabled?: boolean;
+  title: ReactNode;
+  description: ReactNode;
   /** 見出しと本文のあいだに線を引くか（PC だけ） */
   divider?: boolean;
   children: ReactNode;
@@ -70,6 +71,7 @@ interface InterviewStepFrameProps {
 export function InterviewStepFrame({
   step,
   onBack,
+  isBackDisabled = false,
   title,
   description,
   divider = false,
@@ -95,6 +97,7 @@ export function InterviewStepFrame({
             variant="ghost"
             size="sm"
             onClick={onBack}
+            disabled={isBackDisabled}
             className="absolute top-3.5 left-1 gap-0.5 text-[13px] text-muted-foreground md:top-4.5 md:left-2"
           >
             <ArrowLeft className="size-5" />
@@ -116,29 +119,22 @@ export function InterviewStepFrame({
             あと少しです！
           </p>
         )}
-        {title && (
-          <DialogTitle
-            className={cn(
-              "text-xl font-bold leading-normal md:text-[22px]",
-              isInputStep ? "mt-3" : "mt-1"
-            )}
-          >
-            {title}
-          </DialogTitle>
-        )}
-        {description ? (
-          <DialogDescription
-            className={cn(
-              "leading-[1.7]",
-              isInputStep ? "mt-1.5" : "mt-2 text-[13px] md:text-sm"
-            )}
-          >
-            {description}
-          </DialogDescription>
-        ) : (
-          // 説明のないステップでも Radix の警告が出ないように空にしておく
-          <DialogDescription className="sr-only" />
-        )}
+        <DialogTitle
+          className={cn(
+            "text-xl font-bold leading-normal md:text-[22px]",
+            isInputStep ? "mt-3" : "mt-1"
+          )}
+        >
+          {title}
+        </DialogTitle>
+        <DialogDescription
+          className={cn(
+            "leading-[1.7]",
+            isInputStep ? "mt-1.5" : "mt-2 text-[13px] md:text-sm"
+          )}
+        >
+          {description}
+        </DialogDescription>
         {divider && <div className="mt-3 hidden h-px bg-border md:block" />}
       </div>
       <div
