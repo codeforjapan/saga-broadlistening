@@ -19,13 +19,16 @@ export async function getMyUserProfile(): Promise<UserProfile | null> {
   return await findUserProfileByUserId(auth.userId);
 }
 
-/** 自分の属性を保存する。未選択の項目は null で上書きする */
+/** 自分の属性のうち、選んだ項目だけを保存する。ほかの項目は前の回答を残す */
 export async function saveMyUserProfile(
-  input: UserProfileFormValues
+  input: Partial<UserProfileFormValues>
 ): Promise<{ success: boolean; error?: string }> {
   const profile = parseUserProfileInput(input, USER_PROFILE_OPTIONS);
   if (!profile) {
-    return { success: false, error: "選択肢にない値です" };
+    return {
+      success: false,
+      error: "入力の形が正しくないか、選択肢にない値です",
+    };
   }
 
   const auth = await getAuthenticatedUser();

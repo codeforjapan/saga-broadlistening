@@ -38,17 +38,29 @@ describe("user-profile-repository 統合テスト", () => {
     expect(await findUserProfileByUserId(testUser.id)).toEqual(profile);
   });
 
-  it("2回目の保存は上書きし、未回答の項目は null に戻す", async () => {
-    const next: UserProfile = {
+  it("2回目の保存は渡した項目だけを上書きし、ほかは残す", async () => {
+    await upsertUserProfile(testUser.id, profile);
+    await upsertUserProfile(testUser.id, {
       ageGroup: "30s",
+      hasPriorSubmission: true,
+    });
+
+    expect(await findUserProfileByUserId(testUser.id)).toEqual({
+      ...profile,
+      ageGroup: "30s",
+      hasPriorSubmission: true,
+    });
+  });
+
+  it("何も選ばずに保存すると、未回答（null）の行ができる", async () => {
+    await upsertUserProfile(testUser.id, {});
+
+    expect(await findUserProfileByUserId(testUser.id)).toEqual({
+      ageGroup: null,
       gender: null,
       area: null,
       hasPriorSubmission: null,
-    };
-    await upsertUserProfile(testUser.id, profile);
-    await upsertUserProfile(testUser.id, next);
-
-    expect(await findUserProfileByUserId(testUser.id)).toEqual(next);
+    });
   });
 
   it("ユーザーを削除すると属性も消える", async () => {

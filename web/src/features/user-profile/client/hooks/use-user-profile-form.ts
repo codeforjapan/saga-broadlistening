@@ -10,40 +10,32 @@ import {
   USER_PROFILE_OPTIONS,
 } from "../../shared/constants/user-profile-options";
 import type { UserProfileFormValues } from "../../shared/types/user-profile";
-import { toUserProfileFormValues } from "../../shared/utils/parse-user-profile-input";
+import { toUserProfileFormValues } from "../../shared/utils/to-user-profile-form-values";
 
 export interface UserProfileForm {
   /** 未選択は空文字（Select のプレースホルダーを出すため） */
   values: UserProfileFormValues;
   setValue: (name: keyof UserProfileFormValues, value: string) => void;
-  /** 前に保存した値を読み終えたか。読み終える前に保存すると、その値を空で上書きしてしまう */
-  isLoaded: boolean;
   isSaving: boolean;
   save: () => Promise<void>;
 }
 
 /** 属性の質問（STEP 2）の入力状態。前に保存した値があれば初期値にする */
 export function useUserProfileForm(): UserProfileForm {
-  const [entered, setEntered] = useState<Partial<UserProfileFormValues>>({});
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [saved, setSaved] = useState(EMPTY_USER_PROFILE_FORM_VALUES);
+  /** この画面で選んだ項目。保存するのはこれだけにして、触っていない項目は前の回答を残す */
+  const [chosen, setChosen] = useState<Partial<UserProfileFormValues>>({});
   const [isSaving, setIsSaving] = useState(false);
-
-  const values = { ...EMPTY_USER_PROFILE_FORM_VALUES, ...entered };
 
   useEffect(() => {
     let cancelled = false;
     getMyUserProfile()
       .then((profile) => {
         if (cancelled || !profile) return;
-        const saved = toUserProfileFormValues(profile, USER_PROFILE_OPTIONS);
-        // 読み込み中にもう選んでいたら、その選択を優先する
-        setEntered((current) => ({ ...saved, ...current }));
+        setSaved(toUserProfileFormValues(profile, USER_PROFILE_OPTIONS));
       })
       .catch((error) => {
         console.error("Failed to load user profile:", error);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -54,7 +46,7 @@ export function useUserProfileForm(): UserProfileForm {
   const save = async () => {
     setIsSaving(true);
     try {
-      const result = await saveMyUserProfile(values);
+      const result = await saveMyUserProfile(chosen);
       if (!result.success) {
         console.error("Failed to save user profile:", result.error);
       }
@@ -66,10 +58,9 @@ export function useUserProfileForm(): UserProfileForm {
   };
 
   return {
-    values,
+    values: { ...saved, ...chosen },
     setValue: (name, value) =>
-      setEntered((current) => ({ ...current, [name]: value })),
-    isLoaded,
+      setChosen((current) => ({ ...current, [name]: value })),
     isSaving,
     save,
   };

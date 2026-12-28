@@ -19,7 +19,6 @@ function createProfileForm(): UserProfileForm {
   return {
     values: EMPTY_USER_PROFILE_FORM_VALUES,
     setValue: vi.fn(),
-    isLoaded: true,
     isSaving: false,
     save: vi.fn(async () => {}),
   };
@@ -102,35 +101,53 @@ describe("InterviewSubmitDialog", () => {
     expect(profileForm.setValue).toHaveBeenCalledWith("priorSubmission", "no");
   });
 
-  it("前の属性を読み終えるまで「次へ」を押せない", async () => {
+  it("属性の保存中は選び直せない（画面と保存した値が食い違わないように）", async () => {
     const user = userEvent.setup();
-    renderDialog({
-      profileForm: { ...createProfileForm(), isLoaded: false },
-    });
+    renderDialog({ profileForm: { ...createProfileForm(), isSaving: true } });
 
     await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
-    expect(screen.getByRole("button", { name: /^次へ/ })).toBeDisabled();
+    for (const select of screen.getAllByRole("combobox")) {
+      expect(select).toBeDisabled();
+    }
+  });
+
+  /** 保存が終わるときをテスト側で決められるフォーム */
+  function createSlowProfileForm() {
+    let finishSave = () => {};
+    const save = () =>
+      new Promise<void>((resolve) => {
+        finishSave = resolve;
+      });
+    return {
+      profileForm: { ...createProfileForm(), save },
+      finishSave: () => act(async () => finishSave()),
+    };
+  }
+
+  it("属性の保存中に戻って STEP 2 を開き直したら、前の保存が終わっても進まない", async () => {
+    const user = userEvent.setup();
+    const { profileForm, finishSave } = createSlowProfileForm();
+    renderDialog({ profileForm });
+
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
+    await user.click(screen.getByRole("button", { name: /^次へ/ }));
+    await user.click(screen.getByRole("button", { name: "戻る" }));
+    await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
+    await finishSave();
+
+    expect(screen.getByText("STEP 2 / 3")).toBeInTheDocument();
   });
 
   it("属性の保存中に閉じたら、保存が終わっても STEP 3 に進まない", async () => {
     const user = userEvent.setup();
-    let finishSave = () => {};
-    const profileForm = {
-      ...createProfileForm(),
-      save: vi.fn(
-        () =>
-          new Promise<void>((resolve) => {
-            finishSave = resolve;
-          })
-      ),
-    };
+    const { profileForm, finishSave } = createSlowProfileForm();
     const { setOpen } = renderDialog({ profileForm });
 
     await user.click(screen.getByRole("button", { name: /この内容でOK/ }));
     await user.click(screen.getByRole("button", { name: /^次へ/ }));
     await user.keyboard("{Escape}");
     setOpen(false);
-    await act(async () => finishSave());
+    await finishSave();
 
     setOpen(true);
     expect(screen.getByText("STEP 1 / 3")).toBeInTheDocument();

@@ -28,13 +28,14 @@ export async function findUserProfileByUserId(
     : null;
 }
 
-/** ユーザーの属性を保存する（なければ作り、あれば上書きする） */
+/** ユーザーの属性を保存する。まだなければ作り、あれば渡した項目だけを上書きする */
 export async function upsertUserProfile(
   userId: string,
-  profile: UserProfile
+  profile: Partial<UserProfile>
 ): Promise<void> {
   const supabase = createAdminClient();
   const { error } = await supabase.from("user_profiles").upsert(
+    // undefined の項目は送られず、保存済みの値が残る
     {
       user_id: userId,
       age_group: profile.ageGroup,

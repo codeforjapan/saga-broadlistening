@@ -2,7 +2,7 @@
 
 import { BRAND_CONFIG } from "@mirai-gikai/branding/config";
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -46,9 +46,18 @@ export function InterviewProfileStep({
   onBack,
   onNext,
 }: InterviewProfileStepProps) {
+  // 保存を待つあいだにこのステップを離れたら、保存が終わっても先へ進めない
+  const isShownRef = useRef(false);
+  useEffect(() => {
+    isShownRef.current = true;
+    return () => {
+      isShownRef.current = false;
+    };
+  }, []);
+
   const handleNext = async () => {
     await form.save();
-    onNext();
+    if (isShownRef.current) onNext();
   };
 
   return (
@@ -62,7 +71,7 @@ export function InterviewProfileStep({
         <>
           <Button
             onClick={handleNext}
-            disabled={!form.isLoaded || form.isSaving}
+            disabled={form.isSaving}
             className="bg-decor text-base text-foreground"
           >
             {form.isSaving ? "保存中..." : "次へ"}
@@ -87,6 +96,7 @@ export function InterviewProfileStep({
             value={form.values[name]}
             onValueChange={(value) => form.setValue(name, value)}
             options={USER_PROFILE_OPTIONS[name]}
+            disabled={form.isSaving}
           />
         ))}
       </div>
@@ -99,11 +109,13 @@ function ProfileSelect({
   value,
   onValueChange,
   options,
+  disabled,
 }: {
   label: string;
   value: string;
   onValueChange: (value: string) => void;
   options: readonly UserProfileOption[];
+  disabled: boolean;
 }) {
   const id = useId();
   return (
@@ -111,7 +123,7 @@ function ProfileSelect({
       <label htmlFor={id} className="block font-bold">
         {label}
       </label>
-      <Select value={value} onValueChange={onValueChange}>
+      <Select value={value} onValueChange={onValueChange} disabled={disabled}>
         <SelectTrigger
           id={id}
           className="h-12 w-full rounded-xl border-border bg-white px-4 text-base data-[size=default]:h-12 [&>svg]:size-5 [&>svg]:opacity-100"

@@ -23,7 +23,6 @@ export default function PublicConsentModalPreview() {
     values: profileValues,
     setValue: (name, value) =>
       setProfileValues((current) => ({ ...current, [name]: value })),
-    isLoaded: true,
     isSaving: false,
     save: async () => {},
   };

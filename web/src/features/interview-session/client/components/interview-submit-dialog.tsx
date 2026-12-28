@@ -102,8 +102,7 @@ export function InterviewSubmitDialog({
         <InterviewProfileStep
           form={profileForm}
           onBack={() => setStep(1)}
-          // 属性の保存を待つあいだに閉じたり戻ったりしたら、進めない
-          onNext={() => setStep((current) => (current === 2 ? 3 : current))}
+          onNext={() => setStep(3)}
         />
       )}
       {step === 3 && (
