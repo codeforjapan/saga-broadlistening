@@ -14,6 +14,12 @@ import { cn } from "@/lib/utils";
 
 export const INTERVIEW_SUBMIT_TOTAL_STEPS = 3;
 
+/** 先へ進むボタン（緑の塗り） */
+export const STEP_PRIMARY_BUTTON_CLASS = "bg-decor text-base text-foreground";
+/** その下に置く、文字だけのボタン（variant="ghost"） */
+export const STEP_SECONDARY_BUTTON_CLASS =
+  "h-11 text-base text-muted-foreground";
+
 interface InterviewStepDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

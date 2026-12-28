@@ -10,6 +10,7 @@ import { InterviewProfileStep } from "./interview-profile-step";
 import {
   InterviewStepDialog,
   InterviewStepFrame,
+  STEP_PRIMARY_BUTTON_CLASS,
 } from "./interview-step-dialog";
 import { InterviewSummary } from "./interview-summary";
 
@@ -78,7 +79,7 @@ export function InterviewSubmitDialog({
               </p>
               <Button
                 onClick={() => setStep(2)}
-                className="bg-decor text-base text-foreground"
+                className={STEP_PRIMARY_BUTTON_CLASS}
               >
                 この内容でOK
                 <ArrowRight className="size-5" />

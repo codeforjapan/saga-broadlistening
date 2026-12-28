@@ -17,7 +17,11 @@ import {
   type UserProfileOption,
 } from "@/features/user-profile/shared/constants/user-profile-options";
 import type { UserProfileFormValues } from "@/features/user-profile/shared/types/user-profile";
-import { InterviewStepFrame } from "./interview-step-dialog";
+import {
+  InterviewStepFrame,
+  STEP_PRIMARY_BUTTON_CLASS,
+  STEP_SECONDARY_BUTTON_CLASS,
+} from "./interview-step-dialog";
 
 /** 画面に出す質問（この順） */
 const PROFILE_QUESTIONS: readonly {
@@ -72,7 +76,7 @@ export function InterviewProfileStep({
           <Button
             onClick={handleNext}
             disabled={form.isSaving}
-            className="bg-decor text-base text-foreground"
+            className={STEP_PRIMARY_BUTTON_CLASS}
           >
             {form.isSaving ? "保存中..." : "次へ"}
             {!form.isSaving && <ArrowRight className="size-5" />}
@@ -81,7 +85,7 @@ export function InterviewProfileStep({
             variant="ghost"
             onClick={onNext}
             disabled={form.isSaving}
-            className="h-11 text-base text-muted-foreground"
+            className={STEP_SECONDARY_BUTTON_CLASS}
           >
             スキップ
           </Button>

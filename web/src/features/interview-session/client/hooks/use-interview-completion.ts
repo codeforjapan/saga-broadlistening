@@ -24,8 +24,8 @@ export function useInterviewCompletion({
     setIsCompleting(true);
     setCompleteError(null);
     try {
-      // 新利用規約の告知（オープンデータとしての第三者提供）を表示した上で
-      // 得た公開同意なので、二次利用同意もこのクライアントが明示的に送る
+      // 公開を選んだら、二次利用（オープンデータとしての第三者提供）の同意も送る。
+      // TODO(#351): 告知は STEP 3 からなくなった（#340）。この同意を送り続けるか決める
       const result = await callCompleteApi({
         sessionId,
         isPublic,
