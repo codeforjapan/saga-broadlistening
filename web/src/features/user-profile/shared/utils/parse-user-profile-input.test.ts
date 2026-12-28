@@ -1,51 +1,63 @@
 import { describe, expect, it } from "vitest";
+import { USER_PROFILE_OPTIONS } from "../constants/user-profile-options";
 import { parseUserProfileInput } from "./parse-user-profile-input";
 
-const choices = {
-  ageGroups: [
-    { value: "10s", label: "10代" },
-    { value: "20s", label: "20代" },
-  ],
-  areas: [
-    { value: "city", label: "市内" },
-    { value: "outside", label: "市外" },
-  ],
-};
+const parse = (input: unknown) =>
+  parseUserProfileInput(input, USER_PROFILE_OPTIONS);
 
 describe("parseUserProfileInput", () => {
-  it("両方とも選択肢にある値ならそのまま返す", () => {
+  it("すべて選択肢にある値なら、保存する形にする", () => {
     expect(
-      parseUserProfileInput({ ageGroup: "20s", area: "city" }, choices)
-    ).toEqual({ ageGroup: "20s", area: "city" });
-  });
-
-  it("未選択（undefined・null・空文字）は null にする", () => {
-    expect(parseUserProfileInput({}, choices)).toEqual({
-      ageGroup: null,
-      area: null,
-    });
-    expect(
-      parseUserProfileInput({ ageGroup: null, area: "" }, choices)
-    ).toEqual({ ageGroup: null, area: null });
-  });
-
-  it("一部だけ選んだ場合は、選んだ項目だけ値が入る", () => {
-    expect(parseUserProfileInput({ area: "outside" }, choices)).toEqual({
-      ageGroup: null,
-      area: "outside",
+      parse({
+        ageGroup: "90s_over",
+        gender: "female",
+        area: "outside_saga_city",
+        priorSubmission: "yes",
+      })
+    ).toEqual({
+      ageGroup: "90s_over",
+      gender: "female",
+      area: "outside_saga_city",
+      hasPriorSubmission: true,
     });
   });
 
-  it("選択肢にないコードが1つでもあれば null を返す", () => {
-    expect(
-      parseUserProfileInput({ ageGroup: "70s", area: "city" }, choices)
-    ).toBeNull();
-    expect(
-      parseUserProfileInput({ ageGroup: "10s", area: "unknown" }, choices)
-    ).toBeNull();
+  it("選んだ項目だけを返し、ほかの項目のキーは入れない", () => {
+    expect(parse({ gender: "male" })).toStrictEqual({ gender: "male" });
+    expect(parse({})).toStrictEqual({});
   });
 
-  it("文字列でない値は null を返す", () => {
-    expect(parseUserProfileInput({ ageGroup: 20 }, choices)).toBeNull();
+  it("「ない」は false にする", () => {
+    expect(parse({ priorSubmission: "no" })).toStrictEqual({
+      hasPriorSubmission: false,
+    });
+  });
+
+  it("「回答しない」は専用のコードのまま残す", () => {
+    expect(parse({ gender: "no_answer", area: "no_answer" })).toStrictEqual({
+      gender: "no_answer",
+      area: "no_answer",
+    });
+  });
+
+  it.each([
+    ["ageGroup", "60s_over"],
+    ["gender", "unknown"],
+    ["area", "saga_city"],
+    ["priorSubmission", "true"],
+    ["ageGroup", 20],
+    ["ageGroup", null],
+  ])("%s が選択肢にない値（%s）なら null を返す", (name, value) => {
+    expect(parse({ gender: "male", [name]: value })).toBeNull();
+  });
+
+  it.each([
+    [null],
+    [undefined],
+    [[]],
+    [1],
+    ["20s"],
+  ])("オブジェクトでない入力（%j）は null を返す", (input) => {
+    expect(parse(input)).toBeNull();
   });
 });

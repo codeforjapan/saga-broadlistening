@@ -1,31 +1,35 @@
-import type { UserProfileOption } from "../constants/user-profile-options";
+import { z } from "zod";
+import type {
+  UserProfileOption,
+  UserProfileOptions,
+} from "../constants/user-profile-options";
 import type { UserProfile } from "../types/user-profile";
-
-interface UserProfileChoices {
-  ageGroups: readonly UserProfileOption[];
-  areas: readonly UserProfileOption[];
-}
 
 /**
  * クライアントから届いた属性を確かめる純粋関数。
- * 未選択（undefined・null・空文字）は null にし、選択肢にないコードが来たら null を返す
+ * 選んだ項目だけを返す（届かなかった項目はキーごと入れない）。
+ * 選択肢にないコードや、オブジェクトでない入力なら null を返す
  */
 export function parseUserProfileInput(
-  input: { ageGroup?: unknown; area?: unknown },
-  choices: UserProfileChoices
-): UserProfile | null {
-  const ageGroup = parseChoice(input.ageGroup, choices.ageGroups);
-  const area = parseChoice(input.area, choices.areas);
-  if (ageGroup === undefined || area === undefined) return null;
-  return { ageGroup, area };
+  input: unknown,
+  options: UserProfileOptions
+): Partial<UserProfile> | null {
+  const result = z
+    .object({
+      ageGroup: choiceSchema(options.ageGroup),
+      gender: choiceSchema(options.gender),
+      area: choiceSchema(options.area),
+      priorSubmission: choiceSchema(options.priorSubmission),
+    })
+    .safeParse(input);
+  if (!result.success) return null;
+
+  const { priorSubmission, ...profile } = result.data;
+  return priorSubmission === undefined
+    ? profile
+    : { ...profile, hasPriorSubmission: priorSubmission === "yes" };
 }
 
-/** 未選択なら null、選択肢にあればその値、どちらでもなければ undefined */
-function parseChoice(
-  value: unknown,
-  options: readonly UserProfileOption[]
-): string | null | undefined {
-  if (value === undefined || value === null || value === "") return null;
-  if (typeof value !== "string") return undefined;
-  return options.some((option) => option.value === value) ? value : undefined;
+function choiceSchema(options: readonly UserProfileOption[]) {
+  return z.enum(options.map((option) => option.value)).optional();
 }

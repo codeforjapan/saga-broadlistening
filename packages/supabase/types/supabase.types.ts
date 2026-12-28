@@ -1649,6 +1649,8 @@ export type Database = {
           age_group: string | null
           area: string | null
           created_at: string
+          gender: string | null
+          has_prior_submission: boolean | null
           updated_at: string
           user_id: string
         }
@@ -1656,6 +1658,8 @@ export type Database = {
           age_group?: string | null
           area?: string | null
           created_at?: string
+          gender?: string | null
+          has_prior_submission?: boolean | null
           updated_at?: string
           user_id: string
         }
@@ -1663,6 +1667,8 @@ export type Database = {
           age_group?: string | null
           area?: string | null
           created_at?: string
+          gender?: string | null
+          has_prior_submission?: boolean | null
           updated_at?: string
           user_id?: string
         }

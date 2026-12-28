@@ -55,7 +55,11 @@ export function InterviewSubmitDialog({
   };
 
   return (
-    <InterviewStepDialog open={open} onOpenChange={handleOpenChange}>
+    <InterviewStepDialog
+      open={open}
+      onOpenChange={handleOpenChange}
+      wide={step === 1}
+    >
       {step === 1 && (
         <InterviewStepFrame
           step={1}
@@ -98,8 +102,7 @@ export function InterviewSubmitDialog({
         <InterviewProfileStep
           form={profileForm}
           onBack={() => setStep(1)}
-          // 属性の保存を待つあいだに閉じたり戻ったりしたら、進めない
-          onNext={() => setStep((current) => (current === 2 ? 3 : current))}
+          onNext={() => setStep(3)}
         />
       )}
       {step === 3 && (

@@ -1,7 +1,8 @@
 "use client";
 
+import { BRAND_CONFIG } from "@mirai-gikai/branding/config";
 import { ArrowRight } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -12,11 +13,25 @@ import {
 } from "@/components/ui/select";
 import type { UserProfileForm } from "@/features/user-profile/client/hooks/use-user-profile-form";
 import {
-  AGE_GROUP_OPTIONS,
-  AREA_OPTIONS,
+  USER_PROFILE_OPTIONS,
   type UserProfileOption,
 } from "@/features/user-profile/shared/constants/user-profile-options";
+import type { UserProfileFormValues } from "@/features/user-profile/shared/types/user-profile";
 import { InterviewStepFrame } from "./interview-step-dialog";
+
+/** 画面に出す質問（この順） */
+const PROFILE_QUESTIONS: readonly {
+  name: keyof UserProfileFormValues;
+  label: string;
+}[] = [
+  { name: "ageGroup", label: "年代" },
+  { name: "gender", label: "性別" },
+  { name: "area", label: "住んでいるエリア（大まかに）" },
+  {
+    name: "priorSubmission",
+    label: `${BRAND_CONFIG.siteName}以外で佐賀市に意見を届けたことがありますか？`,
+  },
+];
 
 interface InterviewProfileStepProps {
   form: UserProfileForm;
@@ -31,9 +46,18 @@ export function InterviewProfileStep({
   onBack,
   onNext,
 }: InterviewProfileStepProps) {
+  // 保存を待つあいだにこのステップを離れたら、保存が終わっても先へ進めない
+  const isShownRef = useRef(false);
+  useEffect(() => {
+    isShownRef.current = true;
+    return () => {
+      isShownRef.current = false;
+    };
+  }, []);
+
   const handleNext = async () => {
     await form.save();
-    onNext();
+    if (isShownRef.current) onNext();
   };
 
   return (
@@ -42,11 +66,13 @@ export function InterviewProfileStep({
       onBack={onBack}
       title="あなたについて教えてください"
       description="答えたくない項目は、とばしても大丈夫です。"
+      divider
       footer={
         <>
           <Button
             onClick={handleNext}
-            disabled={!form.isLoaded || form.isSaving}
+            disabled={form.isSaving}
+            className="bg-decor text-base text-foreground"
           >
             {form.isSaving ? "保存中..." : "次へ"}
             {!form.isSaving && <ArrowRight className="size-5" />}
@@ -55,26 +81,24 @@ export function InterviewProfileStep({
             variant="ghost"
             onClick={onNext}
             disabled={form.isSaving}
-            className="text-muted-foreground"
+            className="h-11 text-base text-muted-foreground"
           >
             スキップ
           </Button>
         </>
       }
     >
-      <div className="space-y-5">
-        <ProfileSelect
-          label="年代"
-          value={form.ageGroup}
-          onValueChange={form.setAgeGroup}
-          options={AGE_GROUP_OPTIONS}
-        />
-        <ProfileSelect
-          label="住んでいるエリア"
-          value={form.area}
-          onValueChange={form.setArea}
-          options={AREA_OPTIONS}
-        />
+      <div className="space-y-4">
+        {PROFILE_QUESTIONS.map(({ name, label }) => (
+          <ProfileSelect
+            key={name}
+            label={label}
+            value={form.values[name]}
+            onValueChange={(value) => form.setValue(name, value)}
+            options={USER_PROFILE_OPTIONS[name]}
+            disabled={form.isSaving}
+          />
+        ))}
       </div>
     </InterviewStepFrame>
   );
@@ -85,22 +109,24 @@ function ProfileSelect({
   value,
   onValueChange,
   options,
+  disabled,
 }: {
   label: string;
   value: string;
   onValueChange: (value: string) => void;
   options: readonly UserProfileOption[];
+  disabled: boolean;
 }) {
   const id = useId();
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-[15px] font-bold">
+      <label htmlFor={id} className="block font-bold">
         {label}
       </label>
-      <Select value={value} onValueChange={onValueChange}>
+      <Select value={value} onValueChange={onValueChange} disabled={disabled}>
         <SelectTrigger
           id={id}
-          className="h-12 w-full rounded-xl border-border bg-white px-4 text-base data-[size=default]:h-12"
+          className="h-12 w-full rounded-xl border-border bg-white px-4 text-base data-[size=default]:h-12 [&>svg]:size-5 [&>svg]:opacity-100"
         >
           <SelectValue placeholder="選択してください" />
         </SelectTrigger>

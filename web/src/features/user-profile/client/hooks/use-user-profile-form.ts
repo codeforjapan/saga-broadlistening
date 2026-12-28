@@ -5,27 +5,26 @@ import {
   getMyUserProfile,
   saveMyUserProfile,
 } from "../../server/actions/user-profile-actions";
+import {
+  EMPTY_USER_PROFILE_FORM_VALUES,
+  USER_PROFILE_OPTIONS,
+} from "../../shared/constants/user-profile-options";
+import type { UserProfileFormValues } from "../../shared/types/user-profile";
+import { toUserProfileFormValues } from "../../shared/utils/to-user-profile-form-values";
 
 export interface UserProfileForm {
-  /** 未選択は空文字 */
-  ageGroup: string;
-  setAgeGroup: (value: string) => void;
-  area: string;
-  setArea: (value: string) => void;
-  /** 前に保存した値を読み終えたか。読み終える前に保存すると、その値を空で上書きしてしまう */
-  isLoaded: boolean;
+  /** 未選択は空文字（Select のプレースホルダーを出すため） */
+  values: UserProfileFormValues;
+  setValue: (name: keyof UserProfileFormValues, value: string) => void;
   isSaving: boolean;
   save: () => Promise<void>;
 }
 
-/**
- * 属性の質問（年代・エリア）の入力状態。前に保存した値があれば初期値にする。
- * 未選択は空文字で持つ（Select のプレースホルダーを出すため）
- */
+/** 属性の質問（STEP 2）の入力状態。前に保存した値があれば初期値にする */
 export function useUserProfileForm(): UserProfileForm {
-  const [ageGroup, setAgeGroup] = useState("");
-  const [area, setArea] = useState("");
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [saved, setSaved] = useState(EMPTY_USER_PROFILE_FORM_VALUES);
+  /** この画面で選んだ項目。保存するのはこれだけにして、触っていない項目は前の回答を残す */
+  const [chosen, setChosen] = useState<Partial<UserProfileFormValues>>({});
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -33,15 +32,10 @@ export function useUserProfileForm(): UserProfileForm {
     getMyUserProfile()
       .then((profile) => {
         if (cancelled || !profile) return;
-        // 読み込み中にもう選んでいたら、その選択を優先する
-        setAgeGroup((current) => current || profile.ageGroup || "");
-        setArea((current) => current || profile.area || "");
+        setSaved(toUserProfileFormValues(profile, USER_PROFILE_OPTIONS));
       })
       .catch((error) => {
         console.error("Failed to load user profile:", error);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -52,7 +46,7 @@ export function useUserProfileForm(): UserProfileForm {
   const save = async () => {
     setIsSaving(true);
     try {
-      const result = await saveMyUserProfile({ ageGroup, area });
+      const result = await saveMyUserProfile(chosen);
       if (!result.success) {
         console.error("Failed to save user profile:", result.error);
       }
@@ -63,5 +57,11 @@ export function useUserProfileForm(): UserProfileForm {
     }
   };
 
-  return { ageGroup, setAgeGroup, area, setArea, isLoaded, isSaving, save };
+  return {
+    values: { ...saved, ...chosen },
+    setValue: (name, value) =>
+      setChosen((current) => ({ ...current, [name]: value })),
+    isSaving,
+    save,
+  };
 }
