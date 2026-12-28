@@ -4,19 +4,17 @@ import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { ensureAnonymousSupabaseUser } from "@/features/chat/client/utils/ensure-anonymous-supabase-user";
 import type { InterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
-import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { startInterviewSession } from "../../server/actions/start-interview-session";
 import { ChatAiAvatar } from "../../shared/components/chat-ai-avatar";
 import { INTERVIEW_MESSAGE_TEXT_CLASS } from "../../shared/constants/interview-message-text";
 import { INTERVIEW_STAGE_LABELS } from "../../shared/utils/calc-interview-progress";
 import { buildChatStartNotice } from "../../shared/utils/chat-start-notice";
+import { useStartInterview } from "../hooks/use-start-interview";
 import { InterviewChatSurface } from "./interview-chat-surface";
+import { InterviewConsentNote } from "./interview-consent-note";
 import { InterviewProgressBar } from "./interview-progress-bar";
 
 interface InterviewChatStartProps {
@@ -27,12 +25,13 @@ interface InterviewChatStartProps {
     name: string;
     estimated_duration: number | null;
   };
-  /** テーマ名のリンク先（施策ページ。なければきかせてページ） */
+  /** テーマ名のリンク先（施策ページ） */
   themeHref: string;
 }
 
 /**
- * チャットの開始画面（#158、デザイン「4b」）。チャット中と同じ白い面に冒頭の案内3行を出し、
+ * 施策のチャットの開始画面（#158、デザイン「4b」）。テーマのチャットは扉で始めるので出さない（#336）。
+ * チャット中と同じ白い面に冒頭の案内3行を出し、
  * 「はじめる」で同意を記録してセッションを作る。作成後はページを再描画して最初の質問を出す。
  * 案内の余白・文字・アイコンはチャット中の発話（InterviewMessage）にそろえる（#245）。
  * 上端はチャット中と同じ進捗の表示にし、所要時間の見出しは出さない（#273）。
@@ -45,34 +44,13 @@ export function InterviewChatStart({
   const { name: themeName, estimated_duration: estimatedDuration } =
     interviewConfig;
   const aboutHref = getInterviewLPLink(target);
-  // 職員プレビューは、参加条件と募集状態を問わずに始められる
-  const preview =
-    target.kind === "policy" && target.previewToken
-      ? { policyId: target.policyId, token: target.previewToken }
-      : undefined;
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const { start, isPending, error } = useStartInterview({
+    interviewConfigId: interviewConfig.id,
+    target,
+    onStarted: () => router.refresh(),
+  });
   const notice = buildChatStartNotice({ themeName, estimatedDuration });
-
-  const handleStart = () => {
-    setError(null);
-    startTransition(async () => {
-      // AuthGate の匿名ログインより先に押されても始められるよう、確立を待つ（#228）
-      if (!(await ensureAnonymousSupabaseUser())) {
-        setError(
-          "接続を確認できませんでした。ページを再読み込みしてお試しください"
-        );
-        return;
-      }
-      const result = await startInterviewSession(interviewConfig.id, preview);
-      if (!result.success) {
-        setError(result.error);
-        return;
-      }
-      router.refresh();
-    });
-  };
 
   return (
     // ヘッダーの「保存して中断」は、この属性があるあいだ隠す（interview-header-actions）
@@ -133,7 +111,7 @@ export function InterviewChatStart({
               type="button"
               className="h-12 px-8 text-base"
               disabled={isPending}
-              onClick={handleStart}
+              onClick={() => start()}
             >
               {isPending ? (
                 "準備しています…"
@@ -145,23 +123,7 @@ export function InterviewChatStart({
               )}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            「はじめる」を押すと、上の内容と
-            <Link
-              href={routes.terms() as Route}
-              className="underline underline-offset-2"
-            >
-              利用規約
-            </Link>
-            ・
-            <Link
-              href={routes.privacy() as Route}
-              className="underline underline-offset-2"
-            >
-              プライバシーポリシー
-            </Link>
-            に同意したものとします。
-          </p>
+          <InterviewConsentNote buttonName="はじめる" contentName="上の内容" />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

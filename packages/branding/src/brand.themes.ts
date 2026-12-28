@@ -64,7 +64,6 @@ export const BRAND_THEMES = {
       ring: "emerald-700",
       decor: "emerald-400",
     },
-    headingFont: NOTO_SANS_JP,
     pageBackground:
       "linear-gradient(180deg, var(--color-emerald-100) 0, var(--color-emerald-50) 360px, var(--color-base-white) 1200px)",
   },

@@ -288,13 +288,16 @@ describe("extractInterviewTargetFromPath", () => {
 });
 
 describe("getInterviewStartLink", () => {
-  // 「はじめる」は LP を経由せずチャットへ直行する（同意はチャット冒頭の案内で取る、#158）
-  it("チャットのページを返す", () => {
-    for (const target of [
-      themeInterviewTarget("wakamono-shien"),
-      policyInterviewTarget("bill-123"),
-    ]) {
-      expect(getInterviewStartLink(target)).toBe(getInterviewChatLink(target));
-    }
+  // 「はじめる」は扉へ送る（同意と対話の開始は扉のボタンで行う、#336）
+  it("テーマは扉のページを返す", () => {
+    expect(getInterviewStartLink(themeInterviewTarget("wakamono-shien"))).toBe(
+      "/interviews/wakamono-shien"
+    );
+  });
+
+  it("施策はインタビューのLPを返す", () => {
+    expect(getInterviewStartLink(policyInterviewTarget("bill-123"))).toBe(
+      "/bills/bill-123/interview"
+    );
   });
 });

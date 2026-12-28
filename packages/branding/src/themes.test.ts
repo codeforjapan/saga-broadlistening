@@ -76,19 +76,16 @@ describe("brand.themes.ts の値", () => {
     );
   });
 
-  it("interview の見出しは Noto Sans JP（#271）", () => {
-    const { headingFont } = resolveTheme("interview");
-    expect(headingFont).not.toContain("--font-zen-maru-gothic");
-    expect(headingFont).toContain("--font-noto-sans-jp");
+  it("interview の見出しも default と同じ Zen Maru Gothic（#336）", () => {
+    expect(resolveTheme("interview").headingFont).toBe(
+      resolveTheme("default").headingFont
+    );
   });
 
   it("見出しは半角カナの補助フォントを元の書体の直前に置く（#332）", () => {
-    const sans = "'Noto Sans JP HwKana', var(--font-noto-sans-jp),";
-
     expect(resolveTheme("default").headingFont).toContain(
-      `'Zen Maru Gothic HwKana', var(--font-zen-maru-gothic), ${sans}`
+      "'Zen Maru Gothic HwKana', var(--font-zen-maru-gothic), 'Noto Sans JP HwKana', var(--font-noto-sans-jp),"
     );
-    expect(resolveTheme("interview").headingFont).toContain(sans);
   });
 
   it.each(THEME_NAMES)(

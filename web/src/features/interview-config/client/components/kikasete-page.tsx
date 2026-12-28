@@ -1,182 +1,147 @@
-import { Check, ChevronRight, Undo2 } from "lucide-react";
+import { SITE_NAME } from "@mirai-gikai/branding/site";
+import {
+  ArrowRight,
+  CircleAlert,
+  Clock,
+  Landmark,
+  Lock,
+  type LucideIcon,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { ChikatServiceLogo } from "@/components/chikat-logo";
+import type { ReactNode } from "react";
+import { ServiceLogoRow } from "@/components/service-logo-row";
 import { Button } from "@/components/ui/button";
-import { PastReportsSection } from "@/features/interview-report/client/components/past-reports-section";
-import type { UserReportsResult } from "@/features/interview-report/server/loaders/get-user-reports-by-interview-config";
 import type { LatestInterviewSession } from "@/features/interview-session/server/loaders/get-latest-interview-session";
+import { routes } from "@/lib/routes";
 import type { InterviewConfig } from "../../server/loaders/get-interview-config";
 import type { InterviewParticipationView } from "../../shared/types/interview-participation-view";
 import type { InterviewTarget } from "../../shared/types/interview-target";
-import { getInterviewDisclosureLink } from "../../shared/utils/interview-links";
-import { stripAbout } from "../../shared/utils/kikasete-interview";
-import { InterviewActionButtons } from "./interview-action-buttons";
-
-export type KikasetePageVoices = {
-  /** 「86件のご意見 · 2026.10.8 更新」 */
-  meta: string;
-  /** 公開中のまとめ（問いと冒頭の段落）。なければ null */
-  summary: {
-    question: string | null;
-    lead: string | null;
-    href: string;
-  } | null;
-  /** トピック一覧。公開中のトピック分析がなければ null */
-  topicsHref: string | null;
-};
+import { formatEstimatedDuration } from "../../shared/utils/format-estimated-duration";
+import { describePublicScope } from "../../shared/utils/kikasete-entry";
+import { KikaseteActions } from "./kikasete-actions";
 
 interface KikasetePageProps {
   target: InterviewTarget;
-  interviewConfig: InterviewConfig;
+  interviewConfig: NonNullable<InterviewConfig>;
   sessionInfo: LatestInterviewSession | null;
   participation: InterviewParticipationView;
-  userReports?: UserReportsResult | null;
-  /** これまでの声。公開中のトピック分析がなければ null（セクションごと出さない） */
-  voices: KikasetePageVoices | null;
-  /** 戻り先（テーマにつながる親施策ページ。なければテーマ一覧） */
-  back: { href: string; label: string };
+  /** テーマにつながる親施策。なければ「佐賀市の取り組みについて詳しく」を出さない */
+  policyId: string | null;
 }
 
-const CARD_CLASS = "w-full rounded-2xl bg-white p-6";
-
 /**
- * きかせてページ（/interviews/[slug]、#158・デザイン「4. きかせて」）。
- * 「はじめる」はチャットに直行するので、ここはインタビューの説明と結果（これまでの声）を
- * 見たい人向けのサブ導線。同意はチャット冒頭の案内で取る。
- * 所要時間や公開の注意は開始画面と重なるので、ここには出さない（#272）。
+ * きかせての扉（/interviews/[slug]、#336・デザイン K01・K02・K08）。
+ * TOP・みてみての「はじめる」はここに来る。対話の前に知っておいてほしいことを伝え、
+ * ボタンを押したときにこのページの内容と規約への同意を取る。
  */
 export function KikasetePage({
   target,
   interviewConfig,
   sessionInfo,
   participation,
-  userReports,
-  voices,
-  back,
+  policyId,
 }: KikasetePageProps) {
-  const startButtons = (
-    <InterviewActionButtons
-      target={target}
-      sessionInfo={sessionInfo}
-      participation={participation}
-    />
-  );
+  const description = interviewConfig.description?.trim();
+  const duration = formatEstimatedDuration(interviewConfig.estimated_duration);
+  const actionProps = {
+    target,
+    interviewConfigId: interviewConfig.id,
+    sessionInfo,
+    participation,
+  };
 
   return (
-    <div className="theme-interview bg-secondary px-4 pt-24 pb-10 md:pt-10">
-      <div className="mx-auto flex max-w-[560px] flex-col items-center gap-6">
-        <div className="flex flex-col items-center gap-2 text-center">
-          <ChikatServiceLogo variant="kikasete" className="h-7 md:h-8" />
-          <h1 className="text-xl font-bold leading-normal md:text-2xl">
-            {stripAbout(interviewConfig.name)}
-            について、あなたの声を聞かせてください
+    // 本文の地（main の薄青グレー）が下に見えないよう、main と同じ高さまで白くする
+    <div className="theme-interview min-h-[inherit] bg-background px-4 pt-24 pb-12 md:pt-6 md:pb-18">
+      <div className="mx-auto max-w-[640px]">
+        <ServiceLogoRow
+          variant="kikasete"
+          logoClassName="h-10 md:h-12"
+          className="md:justify-between"
+        />
+
+        <hgroup className="mt-6 text-center md:mt-9">
+          <h1 className="text-[22px] font-bold leading-normal break-keep md:text-[28px]">
+            あなたの声を
+            <wbr />
+            聞かせてください
           </h1>
+          <p className="mt-1 text-[17px] font-bold leading-normal text-primary md:text-xl">
+            ちかっと話してみませんか？
+          </p>
+        </hgroup>
+
+        {description && (
+          <p className="mt-5 text-base leading-[1.9] whitespace-pre-line md:mt-6 md:text-[17px]">
+            {description}
+          </p>
+        )}
+
+        <div className="mt-6 md:mt-7">
+          <KikaseteActions {...actionProps} showSavedNote />
         </div>
 
-        <div className="flex w-full flex-col gap-3">
-          <div className="mx-auto flex w-full max-w-[370px] flex-col gap-3">
-            {startButtons}
-          </div>
+        <div
+          aria-hidden="true"
+          className="mx-auto my-5 h-px w-[70%] bg-decor md:my-7"
+        />
+
+        <ul>
+          {duration && <Notice icon={Clock}>所要時間は{duration}</Notice>}
+          <Notice icon={Landmark}>
+            いただいた声は、佐賀市の取り組みを考える参考にします
+          </Notice>
+          <Notice icon={Lock}>
+            {describePublicScope(interviewConfig.chat_log_public)}
+          </Notice>
+          <Notice icon={CircleAlert}>
+            AIが自動で応答します。回答に誤りが含まれる場合があります。
+          </Notice>
+        </ul>
+
+        <div className="mt-7 flex flex-col gap-4 md:mt-8">
+          <KikaseteActions {...actionProps} />
+          {policyId && (
+            <Button
+              asChild
+              variant="outline"
+              className="w-full border-decor text-base text-primary-accent"
+            >
+              <Link href={routes.billDetail(policyId) as Route}>
+                佐賀市の取り組みについて詳しく
+                <ArrowRight className="size-4.5" aria-hidden="true" />
+              </Link>
+            </Button>
+          )}
           <Link
-            href={getInterviewDisclosureLink(target) as Route}
-            className="self-start text-xs underline underline-offset-2"
+            href={routes.home() as Route}
+            className="flex h-11 items-center self-center px-2 text-[15px] font-bold text-primary-accent underline underline-offset-4"
           >
-            AIインタビューに関する情報開示
+            {SITE_NAME}トップに戻る
           </Link>
-        </div>
-
-        {userReports && userReports.reports.length > 0 && (
-          <PastReportsSection reports={userReports.reports} />
-        )}
-
-        <AskedTopics description={interviewConfig.description} />
-
-        {voices && (
-          <section className={`${CARD_CLASS} flex flex-col gap-4`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold">これまでの声</h2>
-              <span className="text-xs text-muted-foreground">
-                {voices.meta}
-              </span>
-            </div>
-            {voices.summary?.question && (
-              <h3 className="font-bold leading-normal">
-                {voices.summary.question}
-              </h3>
-            )}
-            {voices.summary?.lead && (
-              <p className="text-sm leading-relaxed">{voices.summary.lead}</p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {voices.summary && (
-                <Button asChild size="sm" className="px-4">
-                  <Link href={voices.summary.href as Route}>
-                    まとめを見る
-                    <ChevronRight aria-hidden="true" />
-                  </Link>
-                </Button>
-              )}
-              {voices.topicsHref && (
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="border-decor px-4 text-primary-accent"
-                >
-                  <Link href={voices.topicsHref as Route}>
-                    トピック一覧を見る
-                    <ChevronRight aria-hidden="true" />
-                  </Link>
-                </Button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              寄せられた意見をAIが整理したものです。佐賀市の方針や決定事項ではありません。
-            </p>
-          </section>
-        )}
-
-        <div className="flex w-full max-w-[370px] flex-col gap-3">
-          {startButtons}
-          <Button asChild variant="outline" className="w-full">
-            <Link href={back.href as Route}>
-              <Undo2 className="size-5" aria-hidden="true" />
-              {back.label}
-            </Link>
-          </Button>
         </div>
       </div>
     </div>
   );
 }
 
-/** 聞きたいこと（テーマの説明。改行区切りの各行を項目として出す） */
-function AskedTopics({ description }: { description: string | null }) {
-  const lines =
-    description
-      ?.split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0) ?? [];
-
-  if (lines.length === 0) {
-    return null;
-  }
-
+/** 対話の前に知っておいてほしいこと1件 */
+function Notice({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
   return (
-    <section className={`${CARD_CLASS} flex flex-col gap-4`}>
-      <h2 className="text-lg font-bold">聞きたいこと</h2>
-      <ul className="flex flex-col gap-3">
-        {lines.map((line) => (
-          <li key={line} className="flex gap-2 text-sm leading-relaxed">
-            <Check
-              className="mt-1 size-4 shrink-0 text-primary-accent"
-              aria-hidden="true"
-            />
-            <span>{line}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <li className="flex items-center gap-3.5 py-2.5 md:py-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-primary md:size-10">
+        <Icon className="size-4 md:size-4.5" aria-hidden="true" />
+      </span>
+      <span className="text-[15px] font-bold leading-[1.6] md:text-[17px]">
+        {children}
+      </span>
+    </li>
   );
 }

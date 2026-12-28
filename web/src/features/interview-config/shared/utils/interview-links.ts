@@ -56,10 +56,10 @@ export function getInterviewLPLink(target: InterviewTarget): string {
 
 /**
  * 「はじめる」の遷移先（TOP・親施策ページなどのきかせてボックス）。
- * チャットへ直行させ、同意はチャット冒頭の案内で取る（#158）。
+ * 扉（LP）へ送る。同意と対話の開始は扉のボタンで行う（#336）。
  */
 export function getInterviewStartLink(target: InterviewTarget): string {
-  return getInterviewChatLink(target);
+  return getInterviewLPLink(target);
 }
 
 /**

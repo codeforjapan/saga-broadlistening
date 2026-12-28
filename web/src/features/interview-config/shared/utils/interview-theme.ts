@@ -1,6 +1,5 @@
-import { themeInterviewTarget } from "../types/interview-target";
 import type { InterviewTheme } from "../types/interview-theme";
-import { getInterviewStartLink, getThemeCardLink } from "./interview-links";
+import { getThemeCardLink } from "./interview-links";
 import { isInterviewVisible, isPublishedPolicy } from "./interview-visibility";
 
 /** テーマにも施策にも画像がないときに使う既定の画像 */
@@ -145,9 +144,8 @@ export type InterviewThemeCardAction = {
 /**
  * テーマカードの遷移先とCTAラベルを決める。
  *
- * 参加できるテーマの「はじめる」はチャットへ直行する（同意はチャット冒頭の案内で取る、#158）。
- * 参加条件を満たさないテーマは回答方法の案内がある LP へ、募集終了テーマは結果へ送る
- * （この2つの判断は getThemeCardLink に委ねる）。
+ * 募集中のテーマは扉へ、募集終了テーマは結果へ送る（この判断は getThemeCardLink に委ねる）。
+ * 参加条件を満たさないときの回答方法の案内も扉にあるので、遷移先は変わらずラベルだけが変わる。
  */
 export function buildInterviewThemeCardAction(
   slug: string,
@@ -155,15 +153,10 @@ export function buildInterviewThemeCardAction(
   canParticipate = true
 ): InterviewThemeCardAction {
   const isOpen = purpose === "participate";
-  if (isOpen && canParticipate) {
-    return {
-      href: getInterviewStartLink(themeInterviewTarget(slug)),
-      ctaLabel: "はじめる",
-    };
-  }
+  const openLabel = canParticipate ? "はじめる" : "アプリから回答する方法";
   return {
     href: getThemeCardLink({ slug, isOpen }),
-    ctaLabel: isOpen ? "アプリから回答する方法" : "結果を見る",
+    ctaLabel: isOpen ? openLabel : "結果を見る",
   };
 }
 

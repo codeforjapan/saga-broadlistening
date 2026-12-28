@@ -228,9 +228,9 @@ describe("buildInterviewThemeCardAction", () => {
       }
     );
   });
-  it("募集中のテーマの「はじめる」はチャットへ直行する", () => {
+  it("募集中のテーマの「はじめる」は扉へ送る", () => {
     expect(buildInterviewThemeCardAction("kosodate", "participate")).toEqual({
-      href: "/interviews/kosodate/chat",
+      href: "/interviews/kosodate",
       ctaLabel: "はじめる",
     });
   });
