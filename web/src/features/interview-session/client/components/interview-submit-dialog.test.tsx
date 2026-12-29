@@ -165,7 +165,7 @@ describe("InterviewSubmitDialog", () => {
     expect(screen.getByText("STEP 3 / 3")).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: /公開を許可して提出する/ })
+      screen.getByRole("button", { name: /公開して声を届ける/ })
     );
     expect(onSubmit).toHaveBeenCalledWith(true);
   });
