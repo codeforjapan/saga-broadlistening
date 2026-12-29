@@ -319,7 +319,7 @@ async function findOwnSession(
 
 /**
  * セッションの発話の一覧。セッションは利用者の ID で引いたものなので、所有者の確認は済んでいる。
- * 取得に失敗したときは空の一覧（これまでの getInterviewMessages と同じ扱い）
+ * 取得に失敗したときは空の一覧
  */
 async function findSessionMessages(
   sessionId: string

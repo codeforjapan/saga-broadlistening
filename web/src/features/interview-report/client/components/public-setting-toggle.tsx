@@ -34,24 +34,26 @@ export function PublicSettingToggle({
   const router = useRouter();
   const groupRef = useRef<HTMLFieldSetElement>(null);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
-  const [isConfirming, setIsConfirming] = useState(false);
+  // 確認中の切り替え先。null のあいだはモーダルを閉じている
+  const [target, setTarget] = useState<boolean | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  const handleSelect = () => {
+  const handleSelect = (next: boolean) => {
     setHasError(false);
-    setIsConfirming(true);
+    setTarget(next);
   };
 
   const handleConfirm = async () => {
-    const next = !isPublic;
+    // 閉じるアニメーションのあいだに押し直されても、もう一度は保存しない
+    if (target === null || isSaving) return;
     setIsSaving(true);
     try {
       // 二次利用の同意は、公開なら true、非公開なら撤回として false を送る。
       // TODO(#351): 告知はモーダルからなくなった（#341）。この同意を送り続けるか決める
-      const result = await save(next, next);
+      const result = await save(target, target);
       if (result.success) {
-        setIsPublic(next);
+        setIsPublic(target);
         // ほかのページへ進んでから戻ったときに、変える前の設定を出さない
         router.refresh();
       } else {
@@ -62,13 +64,13 @@ export function PublicSettingToggle({
       setHasError(true);
     } finally {
       setIsSaving(false);
-      setIsConfirming(false);
+      setTarget(null);
     }
   };
 
   const modalProps = {
     onOpenChange: (open: boolean) => {
-      if (!isSaving) setIsConfirming(open);
+      if (!open && !isSaving) setTarget(null);
     },
     onConfirm: handleConfirm,
     isSubmitting: isSaving,
@@ -86,7 +88,6 @@ export function PublicSettingToggle({
       <fieldset
         ref={groupRef}
         aria-labelledby={`${id}-label`}
-        aria-describedby={hasError ? `${id}-error` : undefined}
         className="flex items-center gap-6 text-[13px] font-bold"
       >
         <span id={`${id}-label`}>公開設定</span>
@@ -99,7 +100,9 @@ export function PublicSettingToggle({
               type="radio"
               name={id}
               checked={option.isPublic === isPublic}
-              onChange={handleSelect}
+              onChange={() => handleSelect(option.isPublic)}
+              // モーダルが閉じて選択中のラジオボタンに戻ったとき、失敗したことも読み上げる
+              aria-describedby={hasError ? `${id}-error` : undefined}
               className="size-4 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-input bg-clip-content p-0.5 checked:border-decor checked:bg-decor forced-colors:appearance-auto"
             />
             {option.label}
@@ -116,9 +119,9 @@ export function PublicSettingToggle({
         </p>
       )}
 
-      <MakePrivateModal open={isConfirming && isPublic} {...modalProps} />
+      <MakePrivateModal open={target === false} {...modalProps} />
       <MakePublicModal
-        open={isConfirming && !isPublic}
+        open={target === true}
         chatLogPublic={chatLogPublic}
         {...modalProps}
       />

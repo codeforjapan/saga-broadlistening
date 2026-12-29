@@ -133,7 +133,8 @@ describe("PublicSettingToggle", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "公開設定を変更できませんでした。もう一度お試しください。"
     );
-    expect(screen.getByRole("group")).toHaveAccessibleDescription(
+    await waitFor(() => expect(publicRadio()).toHaveFocus());
+    expect(publicRadio()).toHaveAccessibleDescription(
       "公開設定を変更できませんでした。もう一度お試しください。"
     );
 
@@ -165,5 +166,31 @@ describe("PublicSettingToggle", () => {
     finish({ success: true });
     await waitForClose();
     expect(privateRadio()).toBeChecked();
+  });
+
+  it("保存後、モーダルが消えきる前にもう一度押しても、設定を元に戻さない", async () => {
+    // 閉じるアニメーションのあいだ、Radix はモーダルを残す。jsdom でも同じ状態にする
+    const style = document.createElement("style");
+    style.textContent =
+      "[data-state=open]{animation-name:enter}[data-state=closed]{animation-name:exit}";
+    document.head.append(style);
+    try {
+      const { user, save } = renderToggle({ initialIsPublic: true });
+
+      await user.click(privateRadio());
+      await user.click(screen.getByRole("button", { name: "非公開にする" }));
+      const closing = await screen.findByRole("button", {
+        name: "非公開にする",
+      });
+      expect(screen.getByRole("dialog")).toHaveAttribute(
+        "data-state",
+        "closed"
+      );
+      await user.click(closing);
+
+      expect(save).toHaveBeenCalledExactlyOnceWith(false, false);
+    } finally {
+      style.remove();
+    }
   });
 });
