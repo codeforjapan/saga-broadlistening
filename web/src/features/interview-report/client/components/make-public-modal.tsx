@@ -8,49 +8,42 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  ConsentCheckListItem,
-  OpenDataNoticeItem,
-} from "./consent-check-list-item";
+import { PublicNotice } from "./public-setting-notice";
 
 interface MakePublicModalProps {
+  /** テーマが会話ログを公開する設定か（#278） */
+  chatLogPublic: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   isSubmitting: boolean;
+  /** 閉じたあとのフォーカスの戻し先を決める */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function MakePublicModal({
+  chatLogPublic,
   open,
   onOpenChange,
   onConfirm,
   isSubmitting,
+  onCloseAutoFocus,
 }: MakePublicModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="theme-interview py-9">
+      <DialogContent
+        className="theme-interview gap-6 py-9"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-primary-accent text-center leading-relaxed">
-            インタビュー内容を
-            <br />
             公開に切り替えますか？
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 mt-6">
-          <ConsentCheckListItem>
-            公開を許可した場合、今後本サービスにあなたのご意見の要約とインタビュー原文が匿名で掲載されることがあります。
-          </ConsentCheckListItem>
-          <OpenDataNoticeItem />
-          <ConsentCheckListItem>
-            さまざまな意見が公開されることで、より深い施策議論が実現できます。
-          </ConsentCheckListItem>
-          <p className="text-sm text-black">
-            非公開で提出した場合でも、ご意見は佐賀市の施策検討に活用させていただきます。
-          </p>
-        </div>
+        <PublicNotice chatLogPublic={chatLogPublic} />
 
-        <div className="space-y-3 mt-6">
+        <div className="space-y-3">
           <Button
             onClick={onConfirm}
             disabled={isSubmitting}

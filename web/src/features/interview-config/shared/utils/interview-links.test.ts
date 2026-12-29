@@ -187,12 +187,6 @@ describe("getInterviewChatLogLink", () => {
       "/report/report-456?from=opinions#chat-log"
     );
   });
-
-  it("returns report complete chat-log section when from=complete is specified", () => {
-    expect(getInterviewChatLogLink("report-456", "complete")).toBe(
-      "/report/report-456/complete#chat-log"
-    );
-  });
 });
 
 describe("getInterviewMessageLink", () => {
@@ -205,12 +199,6 @@ describe("getInterviewMessageLink", () => {
   it("returns public report message anchor with from=opinions when from is specified", () => {
     expect(getInterviewMessageLink("report-456", "abc-123", "opinions")).toBe(
       "/report/report-456?from=opinions#message-abc-123"
-    );
-  });
-
-  it("returns report complete message anchor when from=complete is specified", () => {
-    expect(getInterviewMessageLink("report-456", "abc-123", "complete")).toBe(
-      "/report/report-456/complete#message-abc-123"
     );
   });
 

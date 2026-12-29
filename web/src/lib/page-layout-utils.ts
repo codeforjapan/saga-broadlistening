@@ -12,6 +12,8 @@ export type PageLayout = {
   chatSidebar: boolean;
   /** 帯状の背景を画面幅いっぱいに敷く（幅の上限と影を外す） */
   fullBleed: boolean;
+  /** 中央の白い面を、ほかのページの 700px でなく 720px にする */
+  wide: boolean;
 };
 
 const DEFAULT_LAYOUT: PageLayout = {
@@ -19,6 +21,7 @@ const DEFAULT_LAYOUT: PageLayout = {
   showDifficultySelector: false,
   chatSidebar: false,
   fullBleed: false,
+  wide: false,
 };
 
 /**
@@ -26,6 +29,7 @@ const DEFAULT_LAYOUT: PageLayout = {
  *
  * - TOP（Epic #162 のテーマカード型）: 全幅。ヘッダーとチャットは置かない（冒頭はカルーセル）
  * - 施策詳細（/bills/[id]、サブパスは除く）: 右に常設チャットを置くオフセットレイアウト
+ * - 送信完了（/report/[id]/complete、#341）: 中央の面を 720px にする
  */
 export function getPageLayout(pathname: string): PageLayout {
   if (pathname === "/") {
@@ -41,6 +45,9 @@ export function getPageLayout(pathname: string): PageLayout {
       showDifficultySelector: true,
       chatSidebar: true,
     };
+  }
+  if (/^\/report\/[^/]+\/complete$/.test(pathname)) {
+    return { ...DEFAULT_LAYOUT, wide: true };
   }
   return DEFAULT_LAYOUT;
 }

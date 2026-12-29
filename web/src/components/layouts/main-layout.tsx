@@ -15,7 +15,7 @@ interface MainLayoutProps {
 
 export function MainLayout({ children }: MainLayoutProps) {
   const pathname = usePathname();
-  const { showHeader, chatSidebar, fullBleed } = getPageLayout(pathname);
+  const { showHeader, chatSidebar, fullBleed, wide } = getPageLayout(pathname);
   const isInterview = isInterviewSection(pathname);
   // インタビューのチャットは、ヘッダーの後ろも含めて画面全体にきかせてのグラデーションを敷く（#271）。
   // スマホ幅では白い面が画面幅いっぱいなので、地は見えない
@@ -29,7 +29,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         // モバイル時の上余白（pt-24 md:pt-0）を付与してヘッダー埋もれを回避する。
         "relative mx-auto",
         showHeader && "md:mt-24",
-        !fullBleed && "max-w-[700px]",
+        !fullBleed && (wide ? "max-w-[720px]" : "max-w-[700px]"),
         // 本文の地（main の薄青グレー）を外し、下に敷いたグラデーションを見せる
         isInterviewChat && "[&>main]:bg-transparent",
         // インタビューページと全幅のページ以外ではshadowを表示

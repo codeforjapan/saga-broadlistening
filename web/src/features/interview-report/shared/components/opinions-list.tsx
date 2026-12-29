@@ -12,7 +12,7 @@ interface OpinionsListProps {
   opinions: Opinion[];
   footer?: ReactNode;
   reportId?: string;
-  chatLogFrom?: "complete" | "opinions";
+  chatLogFrom?: "opinions";
 }
 
 export function OpinionsList({

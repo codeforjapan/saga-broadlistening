@@ -14,7 +14,7 @@ interface BackToBillButtonProps {
   /** 施策名（「〇〇に戻る」に使う）。施策のない抽象テーマ型では使わない */
   policyName?: string;
   /** "opinions" の場合、レポート一覧に戻るボタンを表示 */
-  from?: "complete" | "opinions";
+  from?: "opinions";
 }
 
 /**
