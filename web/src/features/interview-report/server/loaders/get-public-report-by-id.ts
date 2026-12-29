@@ -5,49 +5,27 @@ import { cache } from "react";
 import type { InterviewMessage } from "@/features/interview-session/shared/types";
 import type { InterviewReport } from "../../shared/types";
 import {
-  countUserMessageCharacters,
   getReportOrigin,
   type ReportOrigin,
-  selectPrimaryBillContent,
+  type ReportSubjectBill,
 } from "../../shared/utils/public-report-display";
 import {
   countPublicOpinionsByInterviewConfigId,
   findBillWithContentById,
   findMessagesBySessionId,
-  findOpinionSegmentsByOpinionId,
   findPublicReportWithSessionById,
 } from "../repositories/interview-report-repository";
-
-type PublicReportOpinion = {
-  title: string;
-  content: string;
-  source_message_id: string | null;
-};
 
 export type PublicReportData = InterviewReport & {
   /** 意見が寄せられた対象（施策・テーマ） */
   origin: ReportOrigin;
-  /** 意見が寄せられた意見募集（ページ下部のきかせてボックスに使う） */
-  interviewConfigId: string;
-  session_started_at: string;
-  session_completed_at: string | null;
   /** 紐づく公開済み施策。抽象テーマ型では null */
-  bill: {
-    id: string;
-    name: string;
-    thumbnail_url: string | null;
-    share_thumbnail_url: string | null;
-    bill_content: { title: string } | null;
-  } | null;
-  opinions: PublicReportOpinion[];
-  characterCount: number;
+  bill: ReportSubjectBill;
   /**
    * 会話ログ。テーマが会話ログを公開しない設定（#278）なら空にし、
    * 画面にもページのデータにも会話の原文を含めない
    */
   messages: InterviewMessage[];
-  /** テーマが会話ログを公開する設定か */
-  chatLogPublic: boolean;
 };
 
 /**
@@ -87,36 +65,21 @@ export const getPublicReportById = cache(
       return null;
     }
 
-    // 抽象テーマ型では施策がないので取得しない
-    const [bill, messages, segments] = await Promise.all([
+    const [bill, messages] = await Promise.all([
+      // 抽象テーマ型では施策がないので取得しない
       origin.policyId ? findBillWithContentById(origin.policyId) : null,
-      findMessagesBySessionId(report.interview_session_id),
-      findOpinionSegmentsByOpinionId(report.id),
+      session.interview_configs?.chat_log_public === true
+        ? findMessagesBySessionId(report.interview_session_id)
+        : [],
     ]);
 
     const { interview_sessions: _, ...reportData } = report;
-    const chatLogPublic = session.interview_configs?.chat_log_public === true;
 
     return {
       ...reportData,
       origin,
-      interviewConfigId: session.interview_config_id,
-      session_started_at: session.started_at,
-      session_completed_at: session.completed_at,
-      bill: bill
-        ? {
-            id: bill.id,
-            name: bill.name,
-            thumbnail_url: bill.thumbnail_url,
-            share_thumbnail_url: bill.share_thumbnail_url,
-            bill_content: selectPrimaryBillContent(bill.policy_contents),
-          }
-        : null,
-      opinions: segments,
-      // 分量は会話ログを出さなくても示す
-      characterCount: countUserMessageCharacters(messages),
-      messages: chatLogPublic ? messages : [],
-      chatLogPublic,
+      bill,
+      messages,
     };
   }
 );

@@ -9,6 +9,8 @@ interface PublicSettingToggleProps {
   initialIsPublic: boolean;
   /** テーマが会話ログを公開する設定か（#278）。公開に切り替えるときの案内を変える */
   chatLogPublic: boolean;
+  /** どの声の公開設定かを示す要素の id。同じページに複数並べるとき、読み上げで区別できるようにする */
+  voiceLabelId?: string;
   /** 公開設定を保存する。Server Component から updatePublicSetting を渡す */
   save: (
     isPublic: boolean,
@@ -28,12 +30,19 @@ const OPTIONS = [
 export function PublicSettingToggle({
   initialIsPublic,
   chatLogPublic,
+  voiceLabelId,
   save,
 }: PublicSettingToggleProps) {
   const id = useId();
   const router = useRouter();
   const groupRef = useRef<HTMLFieldSetElement>(null);
   const [isPublic, setIsPublic] = useState(initialIsPublic);
+  // 別のタブで変えた設定も、再取得で届いたら表示に反映する
+  const [serverIsPublic, setServerIsPublic] = useState(initialIsPublic);
+  if (serverIsPublic !== initialIsPublic) {
+    setServerIsPublic(initialIsPublic);
+    setIsPublic(initialIsPublic);
+  }
   // 確認中の切り替え先。null のあいだはモーダルを閉じている
   const [target, setTarget] = useState<boolean | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -87,7 +96,9 @@ export function PublicSettingToggle({
     <div>
       <fieldset
         ref={groupRef}
-        aria-labelledby={`${id}-label`}
+        aria-labelledby={[`${id}-label`, voiceLabelId]
+          .filter(Boolean)
+          .join(" ")}
         className="flex items-center gap-6 text-[13px] font-bold"
       >
         <span id={`${id}-label`}>公開設定</span>

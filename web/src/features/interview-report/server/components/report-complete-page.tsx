@@ -1,16 +1,16 @@
 import "server-only";
 
-import { SITE_NAME } from "@mirai-gikai/branding/site";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HomeTextLink } from "@/components/home-text-link";
 import { Button } from "@/components/ui/button";
 import { PublicSettingToggle } from "@/features/interview-report/client/components/public-setting-toggle";
 import { routes } from "@/lib/routes";
 import { updatePublicSetting } from "../actions/update-public-setting";
-import { getInterviewReportById } from "../loaders/get-interview-report-by-id";
+import { getOwnReportById } from "../loaders/get-own-report-by-id";
 
 interface ReportCompletePageProps {
   reportId: string;
@@ -21,7 +21,7 @@ export async function ReportCompletePage({
   reportId,
 }: ReportCompletePageProps) {
   // 完了ページなので、所有者のみが閲覧できるように制限する
-  const report = await getInterviewReportById(reportId, { onlyOwner: true });
+  const report = await getOwnReportById(reportId);
 
   if (!report) {
     notFound();
@@ -76,12 +76,7 @@ export async function ReportCompletePage({
           <ArrowRight aria-hidden="true" />
         </Link>
       </Button>
-      <Link
-        href={routes.home() as Route}
-        className="mt-1.5 flex h-11 items-center px-2 text-[15px] font-bold text-primary-accent underline underline-offset-4 md:mt-2.5 md:text-base"
-      >
-        {SITE_NAME}トップに戻る
-      </Link>
+      <HomeTextLink className="mt-1.5 md:mt-2.5 md:text-base" />
     </div>
   );
 }

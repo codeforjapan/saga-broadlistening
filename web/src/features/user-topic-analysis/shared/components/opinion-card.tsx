@@ -58,7 +58,6 @@ export function OpinionCard({
     ? getInterviewMessageLink(
         opinion.opinion_id,
         opinion.source_message_id,
-        undefined,
         opinion.contextual_quote
       )
     : routes.publicReport(opinion.opinion_id);

@@ -5,7 +5,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAnonymousSupabaseUser } from "@/features/chat/client/hooks/use-anonymous-supabase-user";
-import { getPublicReportLink } from "@/features/interview-config/shared/utils/interview-links";
 import { ReactionButtonsInline } from "@/features/report-reaction/client/components/reaction-buttons-inline";
 import type { ReportReactionData } from "@/features/report-reaction/shared/types";
 import { cn } from "@/lib/utils";
@@ -163,11 +162,7 @@ export function PublicOpinionsList({
             : { counts: { helpful: 0, hmm: 0 }, userReaction: null };
 
           return (
-            <ReportCard
-              key={report.id}
-              report={report}
-              href={getPublicReportLink(report.id, "opinions")}
-            >
+            <ReportCard key={report.id} report={report}>
               <ReactionButtonsInline
                 reportId={report.id}
                 initialData={reactionData}

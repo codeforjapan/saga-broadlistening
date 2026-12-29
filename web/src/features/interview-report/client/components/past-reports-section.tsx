@@ -1,4 +1,3 @@
-import { getInterviewReportCompleteLink } from "@/features/interview-config/shared/utils/interview-links";
 import type { ReportCardData } from "../../shared/components/report-card";
 import { ReportCard } from "../../shared/components/report-card";
 
@@ -22,10 +21,7 @@ export function PastReportsSection({ reports }: PastReportsSectionProps) {
             key={report.id}
             className="border border-black rounded-lg overflow-hidden"
           >
-            <ReportCard
-              report={report}
-              href={getInterviewReportCompleteLink(report.id)}
-            />
+            <ReportCard report={report} />
           </div>
         ))}
       </div>

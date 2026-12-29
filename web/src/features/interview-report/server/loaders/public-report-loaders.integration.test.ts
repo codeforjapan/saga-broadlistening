@@ -96,6 +96,18 @@ describe("公開レポート loader 統合テスト", () => {
     await expect(getPublicReportById(target.report.id)).resolves.toBeNull();
   });
 
+  it.each([
+    "pending_review",
+    "hidden",
+  ] as const)("公開済み件数が足りていても、%s の意見は返さない", async (reviewStatus) => {
+    context = await createPublicReportLoaderContext();
+    const target = await createPublicReport(context, { reviewStatus });
+    await createPublicReports(context, MIN_PUBLIC_OPINIONS_FOR_DISPLAY);
+
+    await expect(getPublicReportById(target.report.id)).resolves.toBeNull();
+    await expect(getReportOgData(target.report.id)).resolves.toBeNull();
+  });
+
   it("公開条件を満たさないレポートIDでは loader が null を返す（404扱い）", async () => {
     // 公開設定が削除された場合など、公開条件を満たすレポートが存在しないケース。
     // repository が PGRST116 で null を返し、各 loader はそれを null として扱う。
@@ -105,22 +117,16 @@ describe("公開レポート loader 統合テスト", () => {
     await expect(getReportOgData(missingReportId)).resolves.toBeNull();
   });
 
-  it("公開直リンク loader は表示可能なレポートとユーザー文字数を返す", async () => {
+  it("公開直リンク loader は表示可能なレポートと施策名を返す", async () => {
     context = await createPublicReportLoaderContext("統合テスト施策");
-    const target = await createPublicReport(context, {
-      messages: [
-        { role: "user", content: "abc" },
-        { role: "assistant", content: "ignored" },
-        { role: "user", content: "de" },
-      ],
-    });
+    const target = await createPublicReport(context);
     await createPublicReports(context, MIN_PUBLIC_OPINIONS_FOR_DISPLAY - 1);
 
     const result = await getPublicReportById(target.report.id);
 
     expect(result?.origin.policyId).toBe(context.billId);
-    expect(result?.bill?.bill_content).toEqual({ title: "統合テスト施策" });
-    expect(result?.characterCount).toBe(5);
+    expect(result?.bill?.name).toBeTruthy();
+    expect(result?.final_text).toBe(target.report.final_text);
   });
 
   it("会話ログを公開しないテーマ（既定）では、公開直リンク loader が会話ログを返さない", async () => {
@@ -135,10 +141,7 @@ describe("公開レポート loader 統合テスト", () => {
 
     const result = await getPublicReportById(target.report.id);
 
-    expect(result?.chatLogPublic).toBe(false);
     expect(result?.messages).toEqual([]);
-    // 分量は会話ログを出さなくても示す
-    expect(result?.characterCount).toBe(3);
   });
 
   it("会話ログを公開するテーマでは、公開直リンク loader が会話ログを返す", async () => {
@@ -158,7 +161,6 @@ describe("公開レポート loader 統合テスト", () => {
 
     const result = await getPublicReportById(target.report.id);
 
-    expect(result?.chatLogPublic).toBe(true);
     expect(result?.messages).toHaveLength(2);
   });
 

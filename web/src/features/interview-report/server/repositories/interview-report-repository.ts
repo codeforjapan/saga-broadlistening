@@ -54,24 +54,6 @@ export async function findReportBySessionId(sessionId: string) {
 }
 
 /**
- * 意見IDから論点単位の意見（opinion_segments）を取得（表示順）
- */
-export async function findOpinionSegmentsByOpinionId(opinionId: string) {
-  const supabase = createAdminClient();
-  const { data, error } = await supabase
-    .from("opinion_segments")
-    .select("title, content, source_message_id")
-    .eq("opinion_id", opinionId)
-    .order("opinion_index", { ascending: true });
-
-  if (error) {
-    throw new Error(`Failed to fetch opinion segments: ${error.message}`);
-  }
-
-  return data;
-}
-
-/**
  * セッションIDからインタビューメッセージ一覧を取得（作成日時昇順）
  */
 export async function findMessagesBySessionId(sessionId: string) {
@@ -180,7 +162,7 @@ export async function findUserReportsByInterviewConfigId(
   const { data, error } = await supabase
     .from("opinions")
     .select(
-      "id, role_title, summary, created_at, interview_sessions!inner(interview_config_id, user_id)"
+      "id, role_title, summary, final_text, is_public_by_user, interview_session_id, created_at, interview_sessions!inner(interview_config_id, user_id)"
     )
     .eq("interview_sessions.interview_config_id", interviewConfigId)
     .eq("interview_sessions.user_id", userId)

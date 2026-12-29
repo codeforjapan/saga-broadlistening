@@ -70,7 +70,6 @@ export function TopicCard({
     return getInterviewMessageLink(
       opinion.opinion_id,
       opinion.source_message_id,
-      undefined,
       opinion.contextual_quote
     );
   };

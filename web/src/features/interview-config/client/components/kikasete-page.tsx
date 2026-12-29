@@ -1,4 +1,3 @@
-import { SITE_NAME } from "@mirai-gikai/branding/site";
 import {
   ArrowRight,
   CircleAlert,
@@ -10,6 +9,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HomeTextLink } from "@/components/home-text-link";
 import { ServiceLogoRow } from "@/components/service-logo-row";
 import { Button } from "@/components/ui/button";
 import type { LatestInterviewSession } from "@/features/interview-session/server/loaders/get-latest-interview-session";
@@ -114,12 +114,7 @@ export function KikasetePage({
               </Link>
             </Button>
           )}
-          <Link
-            href={routes.home() as Route}
-            className="flex h-11 items-center self-center px-2 text-[15px] font-bold text-primary-accent underline underline-offset-4"
-          >
-            {SITE_NAME}トップに戻る
-          </Link>
+          <HomeTextLink className="self-center" />
         </div>
       </div>
     </div>
