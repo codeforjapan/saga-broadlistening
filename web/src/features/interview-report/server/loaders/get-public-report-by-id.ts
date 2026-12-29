@@ -18,7 +18,7 @@ import {
   findPublicReportWithSessionById,
 } from "../repositories/interview-report-repository";
 
-export type PublicReportOpinion = {
+type PublicReportOpinion = {
   title: string;
   content: string;
   source_message_id: string | null;

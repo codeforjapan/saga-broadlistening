@@ -1,33 +1,25 @@
 import "server-only";
 
-import { ChevronRight } from "lucide-react";
+import { SITE_NAME } from "@mirai-gikai/branding/site";
+import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { getBillById } from "@/features/bills/server/loaders/get-bill-by-id";
-import { PublicStatusSection } from "@/features/interview-report/client/components/public-status-section";
-import { getInterviewReportById } from "@/features/interview-report/server/loaders/get-interview-report-by-id";
-import { getInterviewMessages } from "@/features/interview-session/server/loaders/get-interview-messages";
-import { getPublishedVoiceSummary } from "@/features/voice-summary/server/loaders/get-published-voice-summary";
-import { BackToBillButton } from "../../shared/components/back-to-bill-button";
-import { ReportBreadcrumb } from "../../shared/components/report-breadcrumb";
-import { ReportContent } from "../../shared/components/report-content";
-import { ReportProblemButton } from "../../shared/components/report-problem-button";
-import { resolveReportSubject } from "../../shared/utils/public-report-display";
-import { resolveReportNextAction } from "../../shared/utils/report-next-action";
-import { countCharacters } from "../../shared/utils/report-utils";
-import { getReportOpinions } from "../loaders/get-report-opinions";
+import { PublicSettingToggle } from "@/features/interview-report/client/components/public-setting-toggle";
+import { routes } from "@/lib/routes";
+import { updatePublicSetting } from "../actions/update-public-setting";
+import { getInterviewReportById } from "../loaders/get-interview-report-by-id";
 
 interface ReportCompletePageProps {
   reportId: string;
 }
 
+/** 送信完了（#341）。お礼を伝え、公開設定の切り替えと次の行き先を出す */
 export async function ReportCompletePage({
   reportId,
 }: ReportCompletePageProps) {
-  // レポートIDから全ての情報を取得
   // 完了ページなので、所有者のみが閲覧できるように制限する
   const report = await getInterviewReportById(reportId, { onlyOwner: true });
 
@@ -35,106 +27,61 @@ export async function ReportCompletePage({
     notFound();
   }
 
-  const { policyId } = report.origin;
-
-  // 施策・メッセージ・論点単位の意見・テーマのまとめを並列取得。
-  // 抽象テーマ型には施策がないので、その場合は取得しない
-  const [bill, messages, opinions, voiceSummary] = await Promise.all([
-    policyId ? getBillById(policyId) : null,
-    getInterviewMessages(report.interview_session_id),
-    getReportOpinions(reportId),
-    getPublishedVoiceSummary(report.interview_config_id),
-  ]);
-
-  const characterCount = countCharacters(messages);
-  // 見出し直下のリンクは、施策があれば施策詳細、なければテーマのページを指す
-  const subject = resolveReportSubject(bill, report.origin);
-  const nextAction = resolveReportNextAction({
-    origin: report.origin,
-    policyName: bill?.name,
-    hasPublishedSummary: voiceSummary != null,
-  });
-
   return (
-    <div className="theme-interview min-h-dvh bg-background">
-      {/* ヘッダーセクション */}
-      <div className="bg-white rounded-b-[32px] px-4 pt-30 md:pt-16 pb-8">
-        <div className="flex flex-col items-center gap-4">
-          {/* 完了イラスト */}
-          <Image
-            src="/illustrations/interview-complete.svg"
-            alt="完了"
-            width={236}
-            height={152}
-          />
+    // 本文の地（main の薄青グレー）が下に見えないよう、main と同じ高さまで白くする
+    <div className="theme-interview flex min-h-[inherit] flex-col items-center bg-background px-4 pt-28 pb-12 text-center md:pt-13">
+      <Image
+        src="/illustrations/chikat-check.png"
+        alt=""
+        width={240}
+        height={154}
+        priority
+        className="h-auto w-45 md:w-60"
+      />
 
-          {/* 完了メッセージ */}
-          <h1 className="text-2xl font-bold text-center text-foreground leading-relaxed">
-            提出が完了しました！
-            <br />
-            ご協力ありがとうございました
-          </h1>
+      <h1 className="mt-6 text-[22px] font-bold leading-normal md:mt-8.5 md:text-[28px]">
+        あなたの声が届きました！
+      </h1>
+      <p className="mt-3 text-[15px] font-bold leading-[1.75] md:mt-4 md:text-lg md:leading-[1.75]">
+        ちかっと話してくれて、
+        <br />
+        ありがとうございます。
+      </p>
+      <p className="mt-2.5 text-[13px] leading-[1.85] md:mt-4 md:text-[15px] md:leading-[1.8]">
+        何気ない日々の気づきも、これからの
+        <br />
+        佐賀市を考える大切なヒントになります。
+      </p>
+      <div className="mt-5 h-px w-55 bg-decor md:mt-5.5 md:w-80" />
+      <p className="mt-6 text-[13px] leading-[1.85] md:mt-7.5 md:text-[15px] md:leading-[1.8]">
+        集まったみんなの声も、
+        <br />
+        このサイトで紹介していきます。
+      </p>
 
-          {/* 活用メッセージ */}
-          <p className="text-sm text-foreground">
-            いただいた声は施策検討に最大限活用します
-          </p>
-
-          {/* 次の導線（まとめ → 施策 → サイトトップの順に、あるものへ） */}
-          <Button asChild className="mt-2 w-full max-w-sm text-base">
-            <Link href={nextAction.href as Route}>
-              {nextAction.label}
-              <ChevronRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
+      <div className="mt-5 rounded-2xl border border-border px-4 md:mt-6">
+        <PublicSettingToggle
+          initialIsPublic={report.is_public_by_user}
+          chatLogPublic={report.chatLogPublic}
+          save={updatePublicSetting.bind(null, report.interview_session_id)}
+        />
       </div>
 
-      {/* インタビューレポートセクション */}
-      <div className="px-4 py-10">
-        <div className="mx-auto flex w-full max-w-[680px] flex-col gap-9">
-          {/* 見出し行：テーマのタグ・見出しと公開の状態（#278） */}
-          <div className="flex flex-col gap-3 border-b border-border pb-4">
-            <Link
-              href={subject.href as Route}
-              className="w-fit rounded-full bg-secondary px-3 py-0.5 text-xs font-bold text-primary-accent hover:underline"
-            >
-              {subject.name}
-            </Link>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h2 className="text-2xl font-bold text-foreground">
-                インタビューレポート
-              </h2>
-              <PublicStatusSection
-                sessionId={report.interview_session_id}
-                initialIsPublic={report.is_public_by_user}
-              />
-            </div>
-          </div>
-
-          <ReportContent
-            reportId={reportId}
-            from="complete"
-            summary={report.summary}
-            sessionStartedAt={report.session_started_at}
-            characterCount={characterCount}
-            // 会話ログを公開しないテーマ（#278）では、本人にも会話ログを出さない
-            messages={report.chatLogPublic ? messages : undefined}
-            opinions={opinions}
-          />
-
-          <div className="flex flex-col items-center gap-3">
-            <BackToBillButton
-              origin={report.origin}
-              from="complete"
-              policyName={bill?.name}
-            />
-            <ReportProblemButton />
-          </div>
-
-          <ReportBreadcrumb origin={report.origin} />
-        </div>
-      </div>
+      <Button
+        asChild
+        className="mt-9 w-full bg-decor text-base text-foreground md:mt-10 md:max-w-96"
+      >
+        <Link href={routes.publicReport(reportId) as Route}>
+          自分の声を見てみる
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      </Button>
+      <Link
+        href={routes.home() as Route}
+        className="mt-1.5 flex h-11 items-center px-2 text-[15px] font-bold text-primary-accent underline underline-offset-4 md:mt-2.5 md:text-base"
+      >
+        {SITE_NAME}トップに戻る
+      </Link>
     </div>
   );
 }

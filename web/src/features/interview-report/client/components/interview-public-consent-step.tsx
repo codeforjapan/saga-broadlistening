@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowRight, Check, Info } from "lucide-react";
-import { useId, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   InterviewStepFrame,
   STEP_PRIMARY_BUTTON_CLASS,
   STEP_SECONDARY_BUTTON_CLASS,
 } from "@/features/interview-session/client/components/interview-step-dialog";
+import { PublicNotice } from "./public-setting-notice";
 
 interface InterviewPublicConsentStepProps {
   /** テーマが会話ログを公開する設定か（#278）。公開されるものの案内を変える */
@@ -71,41 +72,5 @@ export function InterviewPublicConsentStep({
     >
       <PublicNotice chatLogPublic={chatLogPublic} />
     </InterviewStepFrame>
-  );
-}
-
-function PublicNotice({ chatLogPublic }: { chatLogPublic: boolean }) {
-  const headingId = useId();
-  const notices = [
-    // 会話ログを公開するテーマの文言は未決定（#351）。決まるまでは、原文も公開することだけを伝える
-    ...(chatLogPublic
-      ? [
-          "公開されるのは、あなたが確認した「声のまとめ」と、AIとの会話のやりとり（原文）です。",
-        ]
-      : [
-          "公開されるのは、あなたが確認した「声のまとめ」です。",
-          "AIとの会話のやりとり（原文）は公開しません。",
-        ]),
-    "個人が特定できる情報（名前、連絡先、住所など）は掲載しません。",
-  ];
-
-  return (
-    <div className="rounded-[12px] border border-decor px-4 py-3.5 text-sm">
-      <p
-        id={headingId}
-        className="flex items-center gap-2 font-bold text-primary-accent"
-      >
-        <Info className="size-4 shrink-0" />
-        公開する場合のご注意
-      </p>
-      <ul aria-labelledby={headingId} className="mt-2 space-y-1.5">
-        {notices.map((notice) => (
-          <li key={notice} className="flex gap-2 leading-[1.6]">
-            <Check className="mt-[3px] size-4 shrink-0 text-decor" />
-            {notice}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  calculateDuration,
-  countCharacters,
-  formatDateTime,
-} from "./report-utils";
+import { calculateDuration, formatDateTime } from "./report-utils";
 
 describe("formatDateTime", () => {
   it("returns '-' when dateString is null", () => {
@@ -66,46 +62,5 @@ describe("calculateDuration", () => {
     expect(
       calculateDuration("2025-01-15T10:00:00Z", "2025-01-15T12:30:00Z")
     ).toBe("150 分");
-  });
-});
-
-describe("countCharacters", () => {
-  it("returns 0 for empty array", () => {
-    expect(countCharacters([])).toBe(0);
-  });
-
-  it("counts only user messages", () => {
-    const messages = [
-      { content: "Hello", role: "user" },
-      { content: "Hi there! How can I help?", role: "assistant" },
-      { content: "Tell me more", role: "user" },
-    ];
-    // "Hello" (5) + "Tell me more" (12) = 17
-    expect(countCharacters(messages)).toBe(17);
-  });
-
-  it("returns 0 when there are no user messages", () => {
-    const messages = [
-      { content: "Welcome!", role: "assistant" },
-      { content: "System message", role: "system" },
-    ];
-    expect(countCharacters(messages)).toBe(0);
-  });
-
-  it("counts characters for all user messages", () => {
-    const messages = [
-      { content: "あいう", role: "user" },
-      { content: "えお", role: "user" },
-    ];
-    // "あいう" (3) + "えお" (2) = 5
-    expect(countCharacters(messages)).toBe(5);
-  });
-
-  it("handles empty content strings", () => {
-    const messages = [
-      { content: "", role: "user" },
-      { content: "test", role: "user" },
-    ];
-    expect(countCharacters(messages)).toBe(4);
   });
 });

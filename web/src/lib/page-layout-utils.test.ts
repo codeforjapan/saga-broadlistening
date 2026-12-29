@@ -13,6 +13,7 @@ describe("getPageLayout", () => {
       showDifficultySelector: false,
       chatSidebar: false,
       fullBleed: true,
+      wide: false,
     });
   });
 
@@ -22,10 +23,22 @@ describe("getPageLayout", () => {
       showDifficultySelector: true,
       chatSidebar: true,
       fullBleed: false,
+      wide: false,
+    });
+  });
+
+  it("送信完了ページは中央の面を広くする", () => {
+    expect(getPageLayout("/report/abc-123/complete")).toEqual({
+      showHeader: true,
+      showDifficultySelector: false,
+      chatSidebar: false,
+      fullBleed: false,
+      wide: true,
     });
   });
 
   it.each([
+    "/report/abc-123",
     "/bills/abc-123/interview",
     "/about",
     "/bills",
@@ -37,6 +50,7 @@ describe("getPageLayout", () => {
       showDifficultySelector: false,
       chatSidebar: false,
       fullBleed: false,
+      wide: false,
     });
   });
 });

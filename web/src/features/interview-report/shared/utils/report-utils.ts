@@ -32,14 +32,3 @@ export function calculateDuration(
   const diffMinutes = Math.round(diffMs / 1000 / 60);
   return `${diffMinutes} 分`;
 }
-
-/**
- * 文字数カウント（ユーザーのメッセージのみ）
- */
-export function countCharacters(
-  messages: Array<{ content: string; role: string }>
-): number {
-  return messages
-    .filter((msg) => msg.role === "user")
-    .reduce((acc, msg) => acc + msg.content.length, 0);
-}

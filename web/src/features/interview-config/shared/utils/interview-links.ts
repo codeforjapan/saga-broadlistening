@@ -173,33 +173,20 @@ export function getPublicReportLink(
   return base;
 }
 
-function getReportLinkForChatLogContext(
-  reportId: string,
-  from?: "complete" | "opinions"
-): string {
-  if (from === "complete") {
-    return routes.reportComplete(reportId);
-  }
-  if (from === "opinions") {
-    return getPublicReportLink(reportId, "opinions");
-  }
-  return routes.publicReport(reportId);
-}
-
 /**
  * インタビュー会話ログの表示先へのリンクを取得
- * @param from - 遷移元のコンテキスト。"complete" の場合は完了ページ内、"opinions" の場合は公開レポート一覧からの戻り文脈を維持する
+ * @param from - 遷移元のコンテキスト。"opinions" の場合、公開レポート一覧からの戻り文脈を維持する
  */
 export function getInterviewChatLogLink(
   reportId: string,
-  from?: "complete" | "opinions"
+  from?: "opinions"
 ): string {
-  return `${getReportLinkForChatLogContext(reportId, from)}#chat-log`;
+  return `${getPublicReportLink(reportId, from)}#chat-log`;
 }
 
 /**
  * インタビュー会話ログ内の個別メッセージへのリンクを取得
- * @param from - 遷移元のコンテキスト。"complete" の場合は完了ページ内、"opinions" の場合は公開レポート一覧からの戻り文脈を維持する
+ * @param from - 遷移元のコンテキスト。"opinions" の場合、公開レポート一覧からの戻り文脈を維持する
  * @param quote - 引用文（逐語）。指定すると `?quote=` で渡し、レポート側で該当メッセージ内の該当部分を太字表示する。
  *   このとき `?mid=`（メッセージID）も併せて渡し、ハイライト対象を該当メッセージ1件に限定する
  *   （テキスト一致だけだと無関係なメッセージまで太字になるため）。
@@ -207,10 +194,10 @@ export function getInterviewChatLogLink(
 export function getInterviewMessageLink(
   reportId: string,
   messageId: string,
-  from?: "complete" | "opinions",
+  from?: "opinions",
   quote?: string | null
 ): string {
-  const base = getReportLinkForChatLogContext(reportId, from);
+  const base = getPublicReportLink(reportId, from);
   const sep = base.includes("?") ? "&" : "?";
   const query = quote
     ? `${sep}quote=${encodeURIComponent(quote)}&mid=${encodeURIComponent(messageId)}`

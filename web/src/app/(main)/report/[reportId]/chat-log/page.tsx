@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import { redirect } from "next/navigation";
-import { routes } from "@/lib/routes";
+import { getInterviewChatLogLink } from "@/features/interview-config/shared/utils/interview-links";
 
 interface ChatLogPageProps {
   params: Promise<{
@@ -18,11 +18,10 @@ export default async function ChatLogPage({
   const { reportId } = await params;
   const { from } = await searchParams;
 
-  const reportPath =
-    from === "complete"
-      ? routes.reportComplete(reportId)
-      : routes.publicReport(reportId);
-  const search = from === "opinions" ? "?from=opinions" : "";
-
-  redirect(`${reportPath}${search}#chat-log` as Route);
+  redirect(
+    getInterviewChatLogLink(
+      reportId,
+      from === "opinions" ? from : undefined
+    ) as Route
+  );
 }

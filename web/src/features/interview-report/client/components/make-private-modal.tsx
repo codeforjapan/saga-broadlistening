@@ -1,8 +1,6 @@
 "use client";
 
 import { ArrowRight, Lock } from "lucide-react";
-import Image from "next/image";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,27 +8,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PrivateNotice } from "./public-setting-notice";
 
 interface MakePrivateModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   isSubmitting: boolean;
-}
-
-function CheckListItem({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-3">
-      <Image
-        src="/icons/check-circle.svg"
-        alt=""
-        width={20}
-        height={20}
-        className="flex-shrink-0 mt-1"
-      />
-      <p className="text-sm font-medium leading-relaxed">{children}</p>
-    </div>
-  );
+  /** 閉じたあとのフォーカスの戻し先を決める */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function MakePrivateModal({
@@ -38,28 +24,23 @@ export function MakePrivateModal({
   onOpenChange,
   onConfirm,
   isSubmitting,
+  onCloseAutoFocus,
 }: MakePrivateModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="theme-interview py-9">
+      <DialogContent
+        className="theme-interview gap-6 py-9"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-primary-accent text-center leading-relaxed">
-            インタビュー内容を
-            <br />
             非公開に切り替えますか？
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 mt-6">
-          <CheckListItem>
-            非公開にした場合、あなたのご意見が世の中に公開されることはありません。
-          </CheckListItem>
-          <CheckListItem>
-            佐賀市の施策検討に最大限活用させていただきます。
-          </CheckListItem>
-        </div>
+        <PrivateNotice />
 
-        <div className="space-y-3 mt-6">
+        <div className="space-y-3">
           <Button
             onClick={onConfirm}
             disabled={isSubmitting}

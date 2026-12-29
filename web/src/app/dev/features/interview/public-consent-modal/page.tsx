@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { MakePrivateModal } from "@/features/interview-report/client/components/make-private-modal";
-import { MakePublicModal } from "@/features/interview-report/client/components/make-public-modal";
+import { PublicSettingToggle } from "@/features/interview-report/client/components/public-setting-toggle";
 import { InterviewSubmitDialog } from "@/features/interview-session/client/components/interview-submit-dialog";
 import type { UserProfileForm } from "@/features/user-profile/client/hooks/use-user-profile-form";
 import { EMPTY_USER_PROFILE_FORM_VALUES } from "@/features/user-profile/shared/constants/user-profile-options";
@@ -13,8 +12,6 @@ import { mockInterviewReport } from "../../../_lib/mock-data";
 
 export default function PublicConsentModalPreview() {
   const [openConsent, setOpenConsent] = useState(false);
-  const [openMakePublic, setOpenMakePublic] = useState(false);
-  const [openMakePrivate, setOpenMakePrivate] = useState(false);
   const [profileValues, setProfileValues] = useState(
     EMPTY_USER_PROFILE_FORM_VALUES
   );
@@ -53,35 +50,21 @@ export default function PublicConsentModalPreview() {
       </ComponentShowcase>
 
       <ComponentShowcase
-        title="MakePublicModal"
-        description="非公開→公開に切り替えるモーダル"
+        title="PublicSettingToggle"
+        description="公開・非公開の切り替え。選んでいないほうを押すと確認のモーダルを開く"
       >
-        <PreviewSection label="通常表示">
-          <Button onClick={() => setOpenMakePublic(true)}>
-            モーダルを開く
-          </Button>
-          <MakePublicModal
-            open={openMakePublic}
-            onOpenChange={setOpenMakePublic}
-            onConfirm={() => setOpenMakePublic(false)}
-            isSubmitting={false}
+        <PreviewSection label="公開で送信したとき">
+          <PublicSettingToggle
+            initialIsPublic
+            chatLogPublic={false}
+            save={async () => ({ success: true })}
           />
         </PreviewSection>
-      </ComponentShowcase>
-
-      <ComponentShowcase
-        title="MakePrivateModal"
-        description="公開→非公開に切り替えるモーダル"
-      >
-        <PreviewSection label="通常表示">
-          <Button onClick={() => setOpenMakePrivate(true)}>
-            モーダルを開く
-          </Button>
-          <MakePrivateModal
-            open={openMakePrivate}
-            onOpenChange={setOpenMakePrivate}
-            onConfirm={() => setOpenMakePrivate(false)}
-            isSubmitting={false}
+        <PreviewSection label="保存に失敗するとき">
+          <PublicSettingToggle
+            initialIsPublic={false}
+            chatLogPublic={false}
+            save={async () => ({ success: false })}
           />
         </PreviewSection>
       </ComponentShowcase>
