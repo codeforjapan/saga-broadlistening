@@ -16,10 +16,12 @@ function renderToggle({
   initialIsPublic,
   save = vi.fn<Save>().mockResolvedValue({ success: true }),
   chatLogPublic = false,
+  voiceLabelId,
 }: {
   initialIsPublic: boolean;
   save?: Save;
   chatLogPublic?: boolean;
+  voiceLabelId?: string;
 }) {
   const refresh = vi.fn();
   const router: AppRouterInstance = {
@@ -30,16 +32,24 @@ function renderToggle({
     replace() {},
     prefetch() {},
   };
-  render(
+  const toggle = (serverIsPublic: boolean) => (
     <AppRouterContext.Provider value={router}>
       <PublicSettingToggle
-        initialIsPublic={initialIsPublic}
+        initialIsPublic={serverIsPublic}
         chatLogPublic={chatLogPublic}
+        voiceLabelId={voiceLabelId}
         save={save}
       />
     </AppRouterContext.Provider>
   );
-  return { user: userEvent.setup(), save, refresh };
+  const { rerender } = render(toggle(initialIsPublic));
+  return {
+    user: userEvent.setup(),
+    save,
+    refresh,
+    /** 再取得で、サーバーの設定が届いた状態にする */
+    receive: (serverIsPublic: boolean) => rerender(toggle(serverIsPublic)),
+  };
 }
 
 const publicRadio = () => screen.getByRole("radio", { name: "公開" });
@@ -73,6 +83,29 @@ describe("PublicSettingToggle", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(privateRadio()).toBeChecked();
     await waitFor(() => expect(privateRadio()).toHaveFocus());
+  });
+
+  it("別のタブで変えた設定が再取得で届いたら、選択に反映する", async () => {
+    const { user, receive } = renderToggle({ initialIsPublic: false });
+
+    receive(true);
+    expect(publicRadio()).toBeChecked();
+
+    // 自分で変えたあとに同じ値が届いても、選択は変わらない
+    await user.click(privateRadio());
+    await user.click(screen.getByRole("button", { name: "非公開にする" }));
+    await waitForClose();
+    receive(false);
+    expect(privateRadio()).toBeChecked();
+  });
+
+  it("どの声の公開設定かを、グループの名前に入れられる", () => {
+    render(<time id="sent-at">2026年11月19日 10:25</time>);
+    renderToggle({ initialIsPublic: true, voiceLabelId: "sent-at" });
+
+    expect(
+      screen.getByRole("group", { name: "公開設定 2026年11月19日 10:25" })
+    ).toBeInTheDocument();
   });
 
   it("非公開から公開へ: 公開するときの注意を出してから保存する", async () => {

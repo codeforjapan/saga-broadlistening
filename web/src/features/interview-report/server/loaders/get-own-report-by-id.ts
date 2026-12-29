@@ -26,9 +26,10 @@ type OwnReport = InterviewReport & {
  * 確かめるのに使うので、ログインしていない・本人でないことはエラーとして記録しない
  */
 export async function getOwnReportById(
-  reportId: string
+  reportId: string,
+  getUserId: () => Promise<string | null> = getChatSupabaseUserId
 ): Promise<OwnReport | null> {
-  const userId = await getChatSupabaseUserId();
+  const userId = await getUserId();
 
   if (!userId) {
     return null;

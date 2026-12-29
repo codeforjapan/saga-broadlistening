@@ -20,6 +20,14 @@ declare global {
   }
 }
 
+/**
+ * ふりがなを付ける要素。Rubyful は中身を外部の API に送り、返ってきた HTML で置き換える
+ * （このとき button や input は消える）。本人だけに見せる文や、操作できる部品を含む部分は
+ * data-no-ruby で囲んで外す
+ */
+export const RUBY_TARGET_SELECTOR =
+  "main :is(p, h1, h2, h3, h4, h5, h6, li, td, th, span, a):not([data-no-ruby], [data-no-ruby] *)";
+
 export function RubyfulInitializer() {
   // レイアウトに常時マウントされるこのコンポーネントで、
   // 現在のふりがな表示設定をページ表示のたびにGAへ送る
@@ -62,8 +70,7 @@ export function RubyfulInitializer() {
           if (!isEnabled) return;
           // Rubyful V2を初期化
           window.RubyfulV2.init({
-            selector:
-              "main p, main h1, main h2, main h3, main h4, main h5, main h6, main li, main td, main th, main span, main a",
+            selector: RUBY_TARGET_SELECTOR,
             defaultDisplay: true,
             observeChanges: true,
             styles: {

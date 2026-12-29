@@ -96,6 +96,18 @@ describe("公開レポート loader 統合テスト", () => {
     await expect(getPublicReportById(target.report.id)).resolves.toBeNull();
   });
 
+  it.each([
+    "pending_review",
+    "hidden",
+  ] as const)("公開済み件数が足りていても、%s の意見は返さない", async (reviewStatus) => {
+    context = await createPublicReportLoaderContext();
+    const target = await createPublicReport(context, { reviewStatus });
+    await createPublicReports(context, MIN_PUBLIC_OPINIONS_FOR_DISPLAY);
+
+    await expect(getPublicReportById(target.report.id)).resolves.toBeNull();
+    await expect(getReportOgData(target.report.id)).resolves.toBeNull();
+  });
+
   it("公開条件を満たさないレポートIDでは loader が null を返す（404扱い）", async () => {
     // 公開設定が削除された場合など、公開条件を満たすレポートが存在しないケース。
     // repository が PGRST116 で null を返し、各 loader はそれを null として扱う。

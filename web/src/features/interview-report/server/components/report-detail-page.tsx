@@ -45,14 +45,20 @@ export async function ReportDetailPage({
         heading="あなたの声のまとめ"
         subject={resolveReportSubject(own.bill, own.origin)}
       >
-        <ul className="flex flex-col gap-4">
+        {/* 非公開の声もあるので、ふりがなの外部サービスに送らない。公開設定の入力欄も消えないようにする */}
+        <ul data-no-ruby className="flex flex-col gap-4">
           {own.reports.map((report) => (
             <li key={report.id}>
-              <VoiceCard text={report.final_text} sentAt={report.created_at}>
+              <VoiceCard
+                text={report.final_text}
+                sentAt={report.created_at}
+                sentAtId={`sent-at-${report.id}`}
+              >
                 <div className="-mt-2.5 mb-4 border-b border-border md:-mt-1.5">
                   <PublicSettingToggle
                     initialIsPublic={report.is_public_by_user}
                     chatLogPublic={own.chatLogPublic}
+                    voiceLabelId={`sent-at-${report.id}`}
                     save={updatePublicSetting.bind(
                       null,
                       report.interview_session_id
@@ -130,11 +136,12 @@ interface VoiceCardProps {
   /** 本人が確認して送った、まとめの文章 */
   text: string;
   sentAt: string;
+  sentAtId?: string;
   /** 文章の上に置く公開設定。本人にだけ出す */
   children?: ReactNode;
 }
 
-function VoiceCard({ text, sentAt, children }: VoiceCardProps) {
+function VoiceCard({ text, sentAt, sentAtId, children }: VoiceCardProps) {
   return (
     <article className="rounded-2xl border-2 border-decor px-4 pt-5 pb-3.5 md:px-7 md:pt-6 md:pb-4.5">
       {children}
@@ -143,6 +150,7 @@ function VoiceCard({ text, sentAt, children }: VoiceCardProps) {
         {text}
       </p>
       <time
+        id={sentAtId}
         dateTime={sentAt}
         className="mt-3 block text-right text-[13px] text-muted-foreground"
       >
