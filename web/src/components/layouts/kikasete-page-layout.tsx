@@ -11,7 +11,7 @@ interface KikasetePageLayoutProps {
 }
 
 /**
- * きかせての結果を読むページ（意見の詳細・みんなの声のまとめ）の共通の枠。
+ * きかせての結果を読むページ（意見の詳細・みんなの声のまとめ・トピック詳細）の共通の枠。
  * 白い背景の上に、「戻る」ときかせてロゴを置く。アクセントはきかせての緑にする。
  */
 export function KikasetePageLayout({

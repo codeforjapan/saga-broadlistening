@@ -30,7 +30,8 @@ const DEFAULT_LAYOUT: PageLayout = {
  * - TOP（Epic #162 のテーマカード型）: 全幅。ヘッダーとチャットは置かない（冒頭はカルーセル）
  * - 施策詳細（/bills/[id]、サブパスは除く）: 右に常設チャットを置くオフセットレイアウト
  * - 意見の詳細と送信完了（/report/[id]、/report/[id]/complete）、みんなの声のまとめ
- *   （/interviews/[slug]/summary）: 中央の面を 720px にする
+ *   （/interviews/[slug]/summary）、トピック詳細（/interviews/[slug]/topics/[topicId]、
+ *   /bills/[id]/topics/[topicId]）: 中央の面を 720px にする
  */
 export function getPageLayout(pathname: string): PageLayout {
   if (pathname === "/") {
@@ -49,7 +50,8 @@ export function getPageLayout(pathname: string): PageLayout {
   }
   if (
     /^\/report\/[^/]+(\/complete)?$/.test(pathname) ||
-    /^\/interviews\/[^/]+\/summary$/.test(pathname)
+    /^\/interviews\/[^/]+\/summary$/.test(pathname) ||
+    /^\/(interviews|bills)\/[^/]+\/topics\/[^/]+$/.test(pathname)
   ) {
     return { ...DEFAULT_LAYOUT, wide: true };
   }

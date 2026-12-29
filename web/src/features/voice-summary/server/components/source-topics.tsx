@@ -3,10 +3,10 @@ import "server-only";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { ShowAllDisclosure } from "@/components/ui/show-all-disclosure";
 import type { PublicTopic } from "@/features/user-topic-analysis/shared/types";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { TopicDisclosure } from "../../client/components/topic-disclosure";
 
 /** はじめから見せるトピックの件数。残りはボタンで開く */
 const INITIAL_TOPIC_COUNT = 3;
@@ -30,9 +30,12 @@ export function SourceTopics({ slug, topics }: SourceTopicsProps) {
       </h2>
       <TopicCards slug={slug} topics={topics.slice(0, INITIAL_TOPIC_COUNT)} />
       {restTopics.length > 0 && (
-        <TopicDisclosure totalCount={topics.length}>
+        <ShowAllDisclosure
+          openLabel={`${topics.length.toLocaleString("ja-JP")}トピックすべて見る`}
+          closeLabel="トピックを閉じる"
+        >
           <TopicCards slug={slug} topics={restTopics} className="mt-3" />
-        </TopicDisclosure>
+        </ShowAllDisclosure>
       )}
     </section>
   );

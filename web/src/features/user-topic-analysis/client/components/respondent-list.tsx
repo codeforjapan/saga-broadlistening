@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RespondentCard } from "../../shared/components/respondent-card";
 import type { PublicRespondent } from "../../shared/types";
-import { useFilteredPagination } from "../hooks/use-filtered-pagination";
 
 /** 最初に表示する回答件数と、「もっと見る」で1回に追加する件数。 */
 const INITIAL_VISIBLE = 20;
@@ -18,11 +18,9 @@ interface RespondentListProps {
 
 export function RespondentList({ respondents, nowMs }: RespondentListProps) {
   const now = new Date(nowMs);
-  const { visible, remaining, loadMore } = useFilteredPagination(
-    respondents,
-    INITIAL_VISIBLE,
-    LOAD_STEP
-  );
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const visible = respondents.slice(0, visibleCount);
+  const remaining = respondents.length - visible.length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -51,7 +49,7 @@ export function RespondentList({ respondents, nowMs }: RespondentListProps) {
           <Button
             type="button"
             variant="outline"
-            onClick={loadMore}
+            onClick={() => setVisibleCount((count) => count + LOAD_STEP)}
             className="h-auto w-full gap-2.5 rounded-[100px] border-foreground bg-white px-6 py-3 text-[15px] font-medium text-foreground hover:bg-muted"
           >
             あと {remaining} 人のインタビュー回答を見る

@@ -31,6 +31,8 @@ describe("getPageLayout", () => {
     "/report/abc-123",
     "/report/abc-123/complete",
     "/interviews/wakamono-shien/summary",
+    "/interviews/wakamono-shien/topics/topic-1",
+    "/bills/abc-123/topics/topic-1",
   ])("%s は中央の面を広くする", (pathname) => {
     expect(getPageLayout(pathname)).toEqual({
       showHeader: true,
@@ -47,6 +49,7 @@ describe("getPageLayout", () => {
     "/bills",
     "/bills/",
     "/interviews/wakamono-shien",
+    "/interviews/wakamono-shien/opinions",
   ])("%s は既定のレイアウト", (pathname) => {
     expect(getPageLayout(pathname)).toEqual({
       showHeader: true,

@@ -9,11 +9,11 @@ import type { TopicAnalysisSubject } from "../../shared/utils/topic-analysis-sub
 interface TopicSubjectHeaderProps {
   /** 意見を寄せる対象（施策 or テーマ）。名前と戻り先に使う。 */
   subject: TopicAnalysisSubject;
-  /** 対象より下の階層（まとめ・トピック詳細・回答一覧）。 */
+  /** 対象より下の階層（回答一覧など）。 */
   trail: BreadcrumbItem[];
 }
 
-/** トピック分析ページ共通の「パンくず + 対象名への戻りリンク」。対象にリンクがなければ戻りリンクは出さない。 */
+/** 回答一覧の「パンくず + 対象名への戻りリンク」。対象にリンクがなければ戻りリンクは出さない。 */
 export function TopicSubjectHeader({
   subject,
   trail,

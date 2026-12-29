@@ -1,106 +1,56 @@
-import { shouldDisplayPublicReports } from "@mirai-gikai/shared/report-publication/auto-publish";
-import { ChevronRight } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
-import { getInterviewMessageLink } from "@/features/interview-config/shared/utils/interview-links";
-import { routes } from "@/lib/routes";
+import { formatDateWithDots } from "@/lib/utils/date";
 import type { PublicOpinion } from "../types";
-import { formatOpinionDate } from "../utils/format-opinion-date";
-import { normalizeRoleTitle } from "../utils/topic-category";
+import { splitByMatch } from "../utils/opinion-search";
 import { PersonAvatar } from "./person-avatar";
 
-function Quote({ quote }: { quote: string }) {
+/**
+ * 意見カードに出す項目。
+ * ブラウザに届くのもこれだけにする（属性・発言そのまま・会話の発言の ID は渡さない）
+ */
+export type OpinionCardData = Pick<
+  PublicOpinion,
+  "id" | "title" | "content" | "created_at"
+>;
+
+interface OpinionCardProps {
+  opinion: OpinionCardData;
+  /** 絞り込みの言葉。一致した部分に下地を付ける */
+  query?: string;
+}
+
+/** トピック詳細の意見カード。本文は AI が整理した要約（content）で、発言そのままではない */
+export function OpinionCard({ opinion, query = "" }: OpinionCardProps) {
   return (
-    <div className="ml-2 border-l-2 border-border pl-4">
-      <p className="font-quote text-[14px] font-medium leading-[22px] text-foreground">
-        <span className="mr-1 align-[-0.1em] text-[18px] text-primary-accent">
-          “
-        </span>
-        {quote}
+    <article className="rounded-[14px] border border-border bg-background p-4">
+      <div className="flex items-center gap-3">
+        <PersonAvatar className="size-11" />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-bold leading-normal">
+            <Highlight text={opinion.title} query={query} />
+          </h3>
+          {opinion.created_at && (
+            <p className="text-xs text-muted-foreground">
+              {formatDateWithDots(opinion.created_at)}
+            </p>
+          )}
+        </div>
+      </div>
+      <p className="mt-3 text-[15px] leading-[1.8]">
+        <Highlight text={opinion.content} query={query} />
       </p>
-    </div>
+    </article>
   );
 }
 
-interface OpinionCardProps {
-  opinion: PublicOpinion;
-  /**
-   * 施策の公開意見件数。意見詳細ページの表示条件
-   * （公開済み × 公開件数しきい値）を満たすかの判定に使う。
-   */
-  publicReportCount: number;
-  /**
-   * 相対日時の基準時刻。サーバー側で固定値を渡し、
-   * ハイドレーション時の再計算によるラベルずれを防ぐ。
-   */
-  now: Date;
-}
-
-/**
- * トピック詳細の意見カード（意見タイトル上・立場・下部に日時＋意見詳細リンク）。
- *
- * Epic #54 で賛否・回答者カテゴリが廃止されたため、chip 類は立場のみ。
- */
-export function OpinionCard({
-  opinion,
-  publicReportCount,
-  now,
-}: OpinionCardProps) {
-  const dateLabel = formatOpinionDate(opinion.created_at, now);
-  const quote = opinion.contextual_quote?.trim();
-  const roleTitle = normalizeRoleTitle(opinion.role_title);
-
-  const reportVisible =
-    opinion.opinion_public && shouldDisplayPublicReports(publicReportCount);
-  // 意見詳細リンクは該当メッセージ位置へ飛ばす。
-  // source_message_id が無い場合は意見詳細の先頭にフォールバックする。
-  const reportHref = opinion.source_message_id
-    ? getInterviewMessageLink(
-        opinion.opinion_id,
-        opinion.source_message_id,
-        opinion.contextual_quote
-      )
-    : routes.publicReport(opinion.opinion_id);
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-      {/* アバター + 意見タイトル */}
-      <div className="flex items-center gap-2.5">
-        <PersonAvatar />
-        <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-6 text-foreground">
-          {opinion.title}
-        </h3>
-      </div>
-
-      {/* 立場・日時 */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {roleTitle && (
-          <span className="inline-flex items-center rounded bg-muted px-2 py-1 text-[13px] font-medium text-foreground">
-            {roleTitle}
-          </span>
-        )}
-        {dateLabel && (
-          <span className="text-[12px] leading-[14px] text-muted-foreground">
-            {dateLabel}
-          </span>
-        )}
-      </div>
-
-      {/* 引用 */}
-      {quote && <Quote quote={quote} />}
-
-      {/* 意見詳細リンク */}
-      {reportVisible && (
-        <div className="flex items-center justify-end pt-3">
-          <Link
-            href={reportHref as Route}
-            prefetch={false}
-            className="flex items-center gap-0.5 text-[13px] font-bold text-primary-accent hover:underline"
-          >
-            インタビューレポートを読む
-            <ChevronRight className="size-[14px] shrink-0" />
-          </Link>
-        </div>
-      )}
-    </div>
+function Highlight({ text, query }: { text: string; query: string }) {
+  return splitByMatch(text, query).map((part, index) =>
+    part.isMatch ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: 文を分けた順のまま並べるだけで、並べ替えない
+      <mark key={index} className="bg-decor/20 text-inherit">
+        {part.text}
+      </mark>
+    ) : (
+      part.text
+    )
   );
 }

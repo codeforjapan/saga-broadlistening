@@ -7,6 +7,7 @@ import { getInterviewConfig } from "@/features/interview-config/server/loaders/g
 import { getInterviewParticipationView } from "@/features/interview-config/server/loaders/get-interview-participation-view";
 import { policyInterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { TopicsPreviewSection } from "@/features/user-topic-analysis/server/components/topics-preview-section";
+import { getPublicOpinionCount } from "@/features/user-topic-analysis/server/loaders/get-public-opinion-count";
 import { getTopicAnalysisContext } from "@/features/user-topic-analysis/server/loaders/get-topic-analysis-context";
 import { getOpinionCountLink } from "@/features/user-topic-analysis/shared/utils/topic-analysis-links";
 import { BillDetailClient } from "../../../client/components/bill-detail/bill-detail-client";
@@ -44,12 +45,12 @@ export async function BillDetailLayout({
   );
   // 子施策ではインタビュー・トピックの導線を出さないので、取得もしない
   const isChild = pageKind === "child";
-  const [interviewConfig, topicContext] = isChild
-    ? [null, null]
+  const [interviewConfig, topicContext, publicOpinionCount] = isChild
+    ? [null, null, 0]
     : await Promise.all([
         getInterviewConfig(bill.id),
-        // 公開中の分析と公開意見件数、まとめへのリンクをまとめて引く。
         getTopicAnalysisContext(target),
+        getPublicOpinionCount(target),
       ]);
   const showInterviewEntry = shouldShowInterviewEntry({
     pageKind,
@@ -86,7 +87,7 @@ export async function BillDetailLayout({
             getOpinionCountLink({
               target,
               summaryHref: topicContext.summaryHref,
-              publicOpinionCount: topicContext.publicOpinionCount,
+              publicOpinionCount,
             })
           }
         />
@@ -108,7 +109,7 @@ export async function BillDetailLayout({
             <TopicsPreviewSection
               target={target}
               topics={topicContext.analysis?.topics ?? []}
-              publicOpinionCount={topicContext.publicOpinionCount}
+              publicOpinionCount={publicOpinionCount}
               summaryHref={topicContext.summaryHref}
             />
           </div>

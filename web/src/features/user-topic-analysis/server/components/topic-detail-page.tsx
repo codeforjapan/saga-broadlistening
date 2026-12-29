@@ -1,18 +1,17 @@
 import "server-only";
 
-import { VOICE_SUMMARY_LABEL } from "@mirai-gikai/branding/site";
+import { VOICE_SUMMARY_NAME } from "@mirai-gikai/branding/site";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { KikasetePageLayout } from "@/components/layouts/kikasete-page-layout";
+import { Button } from "@/components/ui/button";
 import type { InterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { TopicOpinionList } from "../../client/components/topic-opinion-list";
-import { splitSummaryLines } from "../../shared/utils/split-summary-lines";
 import { getTopicDetailLink } from "../../shared/utils/topic-analysis-links";
 import { getTopicAnalysisContext } from "../loaders/get-topic-analysis-context";
 import { getTopicLocation } from "../loaders/get-topic-location";
-import { TopicSubjectHeader } from "./topic-subject-header";
-import { VoicesPageFrame } from "./voices-page-frame";
 
 function TopicNav({
   target,
@@ -30,13 +29,16 @@ function TopicNav({
   return (
     // 3カラムグリッドで中央の位置カウンタを常に中央寄せにする
     // （前後リンクの有無にかかわらず位置がぶれないようにする）。
-    <div className="grid grid-cols-3 items-center text-[13px] font-medium text-foreground">
+    <nav
+      aria-label="前後のトピック"
+      className="mt-3.5 grid h-11 grid-cols-3 items-center text-sm font-bold md:mt-3"
+    >
       {/* 先頭では「前のトピック」を非表示にする。 */}
       <div className="justify-self-start">
         {prevTopicId && (
           <Link
             href={getTopicDetailLink(target, prevTopicId) as Route}
-            className="flex items-center gap-1 text-primary-accent hover:underline"
+            className="flex h-11 items-center gap-1 text-primary-accent hover:underline"
           >
             <ChevronLeft className="size-4 shrink-0" />
             前のトピック
@@ -53,14 +55,14 @@ function TopicNav({
         {nextTopicId && (
           <Link
             href={getTopicDetailLink(target, nextTopicId) as Route}
-            className="flex items-center gap-1 text-primary-accent hover:underline"
+            className="flex h-11 items-center gap-1 text-primary-accent hover:underline"
           >
             次のトピック
             <ChevronRight className="size-4 shrink-0" />
           </Link>
         )}
       </div>
-    </div>
+    </nav>
   );
 }
 
@@ -83,26 +85,14 @@ export async function TopicDetailPage({
     notFound();
   }
 
-  // 相対日時はサーバーで基準時刻を固定し、クライアントでの再計算ずれを防ぐ。
-  const nowMs = Date.now();
-
   const { topic, position, total, prevTopicId, nextTopicId } = detail;
   const { subject, summaryHref } = context;
 
   return (
-    <VoicesPageFrame kikasete={context.kikasete}>
-      <TopicSubjectHeader
-        subject={subject}
-        trail={[
-          ...(summaryHref
-            ? [{ label: VOICE_SUMMARY_LABEL, href: summaryHref }]
-            : []),
-          { label: "トピック詳細" },
-        ]}
-      />
-
-      <h1 className="text-[22px] font-bold leading-9 text-foreground">
-        💬トピックに含まれる意見
+    // まとめが公開されていなければ、施策のページへ戻る
+    <KikasetePageLayout backHref={summaryHref ?? subject.href}>
+      <h1 className="mt-3 text-[22px] font-bold leading-[1.4] md:text-[26px]">
+        トピックに含まれる意見
       </h1>
 
       <TopicNav
@@ -113,34 +103,36 @@ export async function TopicDetailPage({
         nextTopicId={nextTopicId}
       />
 
-      {/* トピックヘッダー */}
-      <div className="flex flex-col gap-3 rounded-2xl bg-white px-4 py-5">
-        <h2 className="text-base font-bold leading-6 text-foreground">
-          {topic.title}
-          <span className="ml-1 text-[11px] font-medium text-muted-foreground">
-            （{topic.opinion_count}件）
-          </span>
-        </h2>
-        {topic.description && (
-          <ul className="flex list-disc flex-col gap-1 pl-5 text-[15px] leading-6 text-foreground">
-            {splitSummaryLines(topic.description).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <h2 className="mt-2 text-[21px] font-bold leading-normal md:text-2xl">
+        {topic.title}
+        <span className="ml-2 whitespace-nowrap text-xl text-primary-accent">
+          {topic.opinion_count.toLocaleString("ja-JP")}
+          <span className="ml-0.5 text-[13px]">件</span>
+        </span>
+      </h2>
 
-      {/* 意見一覧 */}
-      <div className="flex flex-col gap-4">
-        <h3 className="text-[13px] font-bold text-muted-foreground">
-          このトピックに含まれる{topic.opinion_count}件の意見
-        </h3>
-        <TopicOpinionList
-          opinions={topic.opinions}
-          publicReportCount={context.publicOpinionCount}
-          nowMs={nowMs}
-        />
-      </div>
-    </VoicesPageFrame>
+      <TopicOpinionList
+        // 前後のトピックへ移ったら、入力と開閉を最初の状態に戻す
+        key={topic.id}
+        opinions={topic.opinions.map(({ id, title, content, created_at }) => ({
+          id,
+          title,
+          content,
+          created_at,
+        }))}
+      />
+
+      {summaryHref && (
+        <Button
+          asChild
+          variant="outline"
+          className="mt-10 w-full border-2 border-decor text-base text-primary-accent"
+        >
+          <Link href={summaryHref as Route}>
+            {VOICE_SUMMARY_NAME.main}に戻る
+          </Link>
+        </Button>
+      )}
+    </KikasetePageLayout>
   );
 }
