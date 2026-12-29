@@ -100,6 +100,71 @@ describe("renderVoiceSummaryHtml", () => {
   });
 });
 
+/** 見た目を決めるタグだけを、出てくる順に並べる */
+function blockTagsOf(html: string): string[] {
+  return [...html.matchAll(/<(h[1-3]|p|ul|ol|blockquote)>/g)].map(
+    (match) => match[1]
+  );
+}
+
+// voice-summary.css は、タグの並び（h1 + h2 + ul など）で見た目を決めている
+describe("voice-summary.css が前提にするタグの並び", () => {
+  it("問いのすぐ後に主な論点があれば h1 → h2 → ul と続く（緑の枠で囲む）", () => {
+    const html = renderVoiceSummaryHtml(
+      "# 問い\n\n## 3つの主な論点\n\n- **選択肢を増やしたい**\n- 不安を減らしたい"
+    );
+    expect(blockTagsOf(html)).toEqual(["h1", "h2", "ul"]);
+  });
+
+  it("冒頭に段落があれば h1 のすぐ後は p になる（いまの章立て。枠は付かない）", () => {
+    expect(blockTagsOf(renderVoiceSummaryHtml(VALID)).slice(0, 4)).toEqual([
+      "h1",
+      "p",
+      "h2",
+      "ul",
+    ]);
+  });
+
+  it("分野ごとの声は h3 → p、特に多かった声は h3 → blockquote、アイデアは h3 → ul と続く", () => {
+    const html = renderVoiceSummaryHtml(`# 問い
+
+## 具体的に寄せられた声
+
+### 進学
+
+大学の選択肢が少ない。
+
+### 仕事
+
+専門職の求人が少ない。
+
+### 特に多かった声
+
+> 「求人がない」という声が多く寄せられています。
+
+## 寄せられたアイデア
+
+### 学び・仕事
+
+- 起業・創業を応援する
+`);
+    expect(blockTagsOf(html)).toEqual([
+      "h1",
+      "h2",
+      "h3",
+      "p",
+      "h3",
+      "p",
+      "h3",
+      "blockquote",
+      "p",
+      "h2",
+      "h3",
+      "ul",
+    ]);
+  });
+});
+
 describe("extractSummaryLead", () => {
   it("最初の # 見出しと直後の段落を取り出す（太字は外す）", () => {
     expect(extractSummaryLead(VALID)).toEqual({

@@ -4,8 +4,6 @@ import type { Metadata } from "next";
 type TopicPageMetadataInput = {
   /** 意見を寄せる対象の名前（施策名 or テーマ名）。 */
   subjectName: string;
-  /** 対象の呼び方（「施策」/「テーマ」）。 */
-  subjectKindLabel: string;
   /** 正規URL。 */
   canonical: string;
   /** OGP画像の絶対URL。 */
@@ -36,27 +34,6 @@ export function buildShareMetadata(
 }
 
 /**
- * トピック一覧ページのメタデータ。
- * 施策配下（/bills/[id]/topics）とテーマ配下（/interviews/[slug]/topics）で共有する。
- */
-export function buildTopicListMetadata({
-  subjectName,
-  subjectKindLabel,
-  canonical,
-  shareImageUrl,
-}: TopicPageMetadataInput): Metadata {
-  const title = `${subjectKindLabel}のトピック一覧 - ${subjectName}`;
-  const description = `${subjectName}に寄せられた意見をAIが整理したトピック一覧`;
-
-  return {
-    title,
-    description,
-    alternates: { canonical },
-    ...buildShareMetadata(title, description, shareImageUrl, "website"),
-  };
-}
-
-/**
  * トピック詳細ページのメタデータ。
  * トピックが取得できない（公開版が無い・IDが無効）場合は総称のタイトルにフォールバックする。
  */
@@ -65,7 +42,7 @@ export function buildTopicDetailMetadata({
   canonical,
   shareImageUrl,
   topic,
-}: Omit<TopicPageMetadataInput, "subjectKindLabel"> & {
+}: TopicPageMetadataInput & {
   topic: { title: string; description: string | null } | null;
 }): Metadata {
   const title = topic

@@ -9,7 +9,7 @@ import type { TopicAnalysisSubject } from "../../shared/utils/topic-analysis-sub
 interface TopicSubjectHeaderProps {
   /** 意見を寄せる対象（施策 or テーマ）。名前と戻り先に使う。 */
   subject: TopicAnalysisSubject;
-  /** 対象より下の階層（トピック一覧・トピック詳細）。 */
+  /** 対象より下の階層（まとめ・トピック詳細・回答一覧）。 */
   trail: BreadcrumbItem[];
 }
 

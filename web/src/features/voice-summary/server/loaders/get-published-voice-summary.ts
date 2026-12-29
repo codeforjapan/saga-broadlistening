@@ -16,7 +16,6 @@ export type PublishedVoiceSummary = {
   lead: string | null;
   sourceTopicCount: number;
   sourceOpinionCount: number;
-  sourceTopicIds: string[];
   publishedAt: string | null;
 };
 
@@ -35,7 +34,6 @@ export const getPublishedVoiceSummary = unstable_cache(
       lead,
       sourceTopicCount: row.source_topic_count,
       sourceOpinionCount: row.source_opinion_count,
-      sourceTopicIds: row.source_topic_ids,
       publishedAt: row.published_at,
     };
   },

@@ -26,7 +26,7 @@ interface InterviewThemeCardProps {
 
 /**
  * AIインタビューのテーマ1件を表すカード。
- * 募集中は参加導線（テーマのLP）へ、募集終了なら結果（トピック一覧）へ遷移する。
+ * 募集中は参加導線（テーマのLP）へ、募集終了ならみんなの声のまとめへ遷移する。
  */
 export function InterviewThemeCard({
   theme,

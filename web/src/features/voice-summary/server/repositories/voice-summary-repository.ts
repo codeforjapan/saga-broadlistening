@@ -7,7 +7,7 @@ export async function findPublishedVoiceSummary(interviewConfigId: string) {
   const { data, error } = await createAdminClient()
     .from("theme_voice_summaries")
     .select(
-      "content_md, source_topic_count, source_opinion_count, source_topic_ids, published_at"
+      "content_md, source_topic_count, source_opinion_count, published_at"
     )
     .eq("interview_config_id", interviewConfigId)
     .eq("status", "published")

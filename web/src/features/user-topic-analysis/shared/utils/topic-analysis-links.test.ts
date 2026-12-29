@@ -1,33 +1,14 @@
+import { MIN_PUBLIC_OPINIONS_FOR_DISPLAY } from "@mirai-gikai/shared/report-publication/auto-publish";
 import { describe, expect, it } from "vitest";
 import {
   policyInterviewTarget,
   themeInterviewTarget,
 } from "@/features/interview-config/shared/types/interview-target";
 import {
+  getOpinionCountLink,
   getOpinionsLink,
   getTopicDetailLink,
-  getTopicsLink,
 } from "./topic-analysis-links";
-
-describe("getTopicsLink", () => {
-  it("施策に紐づく意見募集は施策配下のトピック一覧を指す", () => {
-    expect(getTopicsLink(policyInterviewTarget("policy-1"))).toBe(
-      "/bills/policy-1/topics"
-    );
-  });
-
-  it("抽象テーマ型はテーマ配下のトピック一覧を指す", () => {
-    expect(getTopicsLink(themeInterviewTarget("theme-slug"))).toBe(
-      "/interviews/theme-slug/topics"
-    );
-  });
-
-  it("プレビュートークンはトピック一覧には引き継がない", () => {
-    expect(getTopicsLink(policyInterviewTarget("policy-1", "token"))).toBe(
-      "/bills/policy-1/topics"
-    );
-  });
-});
 
 describe("getTopicDetailLink", () => {
   it("施策に紐づく意見募集は施策配下のトピック詳細を指す", () => {
@@ -54,5 +35,39 @@ describe("getOpinionsLink", () => {
     expect(getOpinionsLink(themeInterviewTarget("theme-slug"))).toBe(
       "/interviews/theme-slug/opinions"
     );
+  });
+});
+
+describe("getOpinionCountLink", () => {
+  const target = policyInterviewTarget("policy-1");
+
+  it("まとめが公開されていれば、公開意見の件数によらずまとめを指す", () => {
+    expect(
+      getOpinionCountLink({
+        target,
+        summaryHref: "/interviews/theme-slug/summary",
+        publicOpinionCount: 0,
+      })
+    ).toBe("/interviews/theme-slug/summary");
+  });
+
+  it("まとめがなければ回答一覧を指す", () => {
+    expect(
+      getOpinionCountLink({
+        target,
+        summaryHref: null,
+        publicOpinionCount: MIN_PUBLIC_OPINIONS_FOR_DISPLAY,
+      })
+    ).toBe("/bills/policy-1/opinions");
+  });
+
+  it("まとめがなく、回答一覧が空になる件数なら null", () => {
+    expect(
+      getOpinionCountLink({
+        target,
+        summaryHref: null,
+        publicOpinionCount: MIN_PUBLIC_OPINIONS_FOR_DISPLAY - 1,
+      })
+    ).toBeNull();
   });
 });

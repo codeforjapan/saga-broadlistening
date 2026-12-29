@@ -18,7 +18,6 @@ export const routes = {
   // ── 施策 ──────────────────────────────────────────
   billDetail: (billId: string) => `/bills/${billId}` as const,
   billOpinions: (billId: string) => `/bills/${billId}/opinions` as const,
-  billTopics: (billId: string) => `/bills/${billId}/topics` as const,
   billTopicDetail: (billId: string, topicId: string, filter?: string) =>
     filter && filter !== "all"
       ? (`/bills/${billId}/topics/${topicId}?filter=${encodeURIComponent(filter)}` as const)
@@ -38,7 +37,6 @@ export const routes = {
   interviewThemeChat: (slug: string) => `/interviews/${slug}/chat` as const,
   interviewThemeOpinions: (slug: string) =>
     `/interviews/${slug}/opinions` as const,
-  interviewThemeTopics: (slug: string) => `/interviews/${slug}/topics` as const,
   interviewThemeSummary: (slug: string) =>
     `/interviews/${slug}/summary` as const,
   interviewThemeTopicDetail: (slug: string, topicId: string) =>

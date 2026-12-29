@@ -223,7 +223,7 @@ describe("buildInterviewThemeCardAction", () => {
   it("参加できなくても募集終了テーマの結果は閲覧できる", () => {
     expect(buildInterviewThemeCardAction("kosodate", "results", false)).toEqual(
       {
-        href: "/interviews/kosodate/topics",
+        href: "/interviews/kosodate/summary",
         ctaLabel: "結果を見る",
       }
     );
@@ -235,9 +235,9 @@ describe("buildInterviewThemeCardAction", () => {
     });
   });
 
-  it("募集終了のテーマはLPが無いため結果（トピック一覧）へ送る", () => {
+  it("募集終了のテーマはLPが無いためみんなの声のまとめへ送る", () => {
     expect(buildInterviewThemeCardAction("kosodate", "results")).toEqual({
-      href: "/interviews/kosodate/topics",
+      href: "/interviews/kosodate/summary",
       ctaLabel: "結果を見る",
     });
   });

@@ -17,7 +17,7 @@ interface VoiceSummaryPreviewProps {
 }
 
 /**
- * ちかっときかせてまとめのプレビュー（問いと冒頭の段落だけ）。親施策ページの「ちかっときかせてまとめ」で使う（#156）。
+ * みんなの声のまとめのプレビュー（問いと冒頭の段落だけ）。親施策ページで使う（#156）。
  */
 export function VoiceSummaryPreview({
   summary,

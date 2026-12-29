@@ -1,12 +1,9 @@
 import "server-only";
 
-import { ArrowLeft } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { ChikatServiceLogo } from "@/components/chikat-logo";
 import { HomeTextLink } from "@/components/home-text-link";
+import { KikasetePageLayout } from "@/components/layouts/kikasete-page-layout";
 import { PublicSettingToggle } from "../../client/components/public-setting-toggle";
 import { ChatLogSection } from "../../shared/components/chat-log-section";
 import {
@@ -107,19 +104,7 @@ function ReportDetailLayout({
   children,
 }: ReportDetailLayoutProps) {
   return (
-    // 本文の地（main の薄青グレー）が下に見えないよう、main と同じ高さまで白くする
-    <div className="theme-interview min-h-[inherit] bg-background px-4 pt-22 pb-12 md:px-8 md:pt-4">
-      <Link
-        href={subject.href as Route}
-        className="inline-flex h-11 items-center gap-1 pr-2 text-sm font-bold md:text-[15px]"
-      >
-        <ArrowLeft className="size-4.5" aria-hidden="true" />
-        戻る
-      </Link>
-      <ChikatServiceLogo
-        variant="kikasete"
-        className="mt-1 h-auto w-41 md:mt-2 md:w-50"
-      />
+    <KikasetePageLayout backHref={subject.href}>
       <h1 className="mt-3 text-[22px] font-bold leading-normal md:text-[26px]">
         {heading}
       </h1>
@@ -128,7 +113,7 @@ function ReportDetailLayout({
       </p>
       <div className="mt-5 flex flex-col gap-8 md:mt-6.5">{children}</div>
       <HomeTextLink className="mx-auto mt-6 w-fit md:mt-7" />
-    </div>
+    </KikasetePageLayout>
   );
 }
 

@@ -1,155 +1,122 @@
 import "server-only";
 
-import { VOICE_SUMMARY_LABEL } from "@mirai-gikai/branding/site";
-import { ChevronRight, Info, Undo2 } from "lucide-react";
+import {
+  VOICE_SUMMARY_LABEL,
+  VOICE_SUMMARY_NAME,
+} from "@mirai-gikai/branding/site";
+import { Undo2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { KikasetePageLayout } from "@/components/layouts/kikasete-page-layout";
 import { Button } from "@/components/ui/button";
 import { getResultsInterviewConfigBySlug } from "@/features/interview-config/server/loaders/get-interview-config-by-slug";
-import { themeInterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { resolveThemeShareImageUrl } from "@/features/interview-config/shared/utils/interview-share-image";
-import { ShareArticleButton } from "@/features/interview-report/client/components/share-article-button";
-import { ReportProblemButton } from "@/features/interview-report/shared/components/report-problem-button";
-import { TopicSubjectHeader } from "@/features/user-topic-analysis/server/components/topic-subject-header";
-import { VoicesPageFrame } from "@/features/user-topic-analysis/server/components/voices-page-frame";
 import { getPublicTopicAnalysisByInterviewConfigId } from "@/features/user-topic-analysis/server/loaders/get-public-topic-analysis";
-import { getTopicAnalysisSubject } from "@/features/user-topic-analysis/server/loaders/get-topic-analysis-subject";
+import { getThemeTopicSubject } from "@/features/user-topic-analysis/server/loaders/get-topic-analysis-subject";
 import { routes } from "@/lib/routes";
+import { formatDate } from "@/lib/utils/date";
 import { getOrigin } from "@/lib/utils/url";
-import {
-  formatVoiceSummaryMeta,
-  selectSourceTopics,
-} from "../../shared/utils/voice-summary-view";
+import { ShareSummaryButton } from "../../client/components/share-summary-button";
 import { getPublishedVoiceSummary } from "../loaders/get-published-voice-summary";
+import { SourceTopics } from "./source-topics";
 
 /** 公開中のまとめがないテーマでは 404 にする（ページとメタデータで共通） */
 export async function loadVoiceSummaryPage(slug: string) {
-  const context = await getTopicAnalysisSubject(themeInterviewTarget(slug));
-  if (!context?.interviewConfigId) return null;
-  const summary = await getPublishedVoiceSummary(context.interviewConfigId);
+  const theme = await getResultsInterviewConfigBySlug(slug);
+  if (!theme) return null;
+  const [summary, subject] = await Promise.all([
+    getPublishedVoiceSummary(theme.config.id),
+    getThemeTopicSubject(theme),
+  ]);
   if (!summary) return null;
-  return { context, summary, interviewConfigId: context.interviewConfigId };
+  return { config: theme.config, subject, summary };
 }
 
 /**
- * ちかっときかせてまとめページ（/interviews/[slug]/summary、#161・デザイン「5a」）。
- * admin で公開した Markdown を、トピック一覧・詳細・レポートと同じ枠で描画する。
+ * みんなの声のまとめ（/interviews/[slug]/summary、#161・#343）。
+ * admin で公開した Markdown を描画し、その下に、もとになったトピックを並べる。
  */
 export async function VoiceSummaryPage({ slug }: { slug: string }) {
   const loaded = await loadVoiceSummaryPage(slug);
   if (!loaded) {
     notFound();
   }
-  const { context, summary, interviewConfigId } = loaded;
-  const [analysis, siteOrigin, result] = await Promise.all([
-    getPublicTopicAnalysisByInterviewConfigId(interviewConfigId),
+  const { config, subject, summary } = loaded;
+  const [analysis, siteOrigin] = await Promise.all([
+    getPublicTopicAnalysisByInterviewConfigId(config.id),
     getOrigin(),
-    getResultsInterviewConfigBySlug(slug),
   ]);
-  const sourceTopics = selectSourceTopics(
-    summary.sourceTopicIds,
-    analysis?.topics ?? []
-  );
-  const { subject } = context;
 
   return (
-    <VoicesPageFrame
-      kikasete={context.kikasete}
-      footer={
-        <div className="flex flex-col items-center gap-3 pt-2">
-          <ShareArticleButton
-            billName={`${VOICE_SUMMARY_LABEL}：${subject.name}`}
-            shareUrl={`${siteOrigin}${routes.interviewThemeSummary(slug)}`}
-            // メタデータの og:image と同じ（テーマのサムネイル、なければサイト共通）
-            ogImageUrl={resolveThemeShareImageUrl(
-              result?.config.thumbnail_url,
-              siteOrigin
-            )}
-            shareMessage={summary.question}
-          />
-          {subject.href && (
-            <Button asChild variant="outline" className="w-full">
-              <Link href={subject.href as Route}>
-                <Undo2 className="size-5" aria-hidden="true" />
-                {subject.name}に戻る
-              </Link>
-            </Button>
-          )}
-          <ReportProblemButton />
-        </div>
-      }
-    >
-      <TopicSubjectHeader
-        subject={subject}
-        trail={[{ label: VOICE_SUMMARY_LABEL }]}
-      />
-
-      <div className="flex flex-col gap-3">
-        <h1 className="text-[22px] font-bold leading-9 text-foreground">
-          💬{VOICE_SUMMARY_LABEL}
-        </h1>
-        <p className="text-xs text-muted-foreground">
-          {formatVoiceSummaryMeta({
-            topicCount: summary.sourceTopicCount,
-            opinionCount: summary.sourceOpinionCount,
-            publishedAt: summary.publishedAt,
-          })}
+    <KikasetePageLayout backHref={subject.href}>
+      <h1 className="mt-4 font-bold leading-[1.4]">
+        <span className="block text-[30px] md:text-[38px]">
+          {VOICE_SUMMARY_NAME.main}
+        </span>
+        <span className="block text-[19px] md:text-[22px]">
+          {VOICE_SUMMARY_NAME.sub}
+        </span>
+      </h1>
+      {summary.publishedAt && (
+        <p className="mt-2 text-[13px] text-muted-foreground">
+          {formatDate(summary.publishedAt)}更新
         </p>
-        <div className="flex items-center gap-2.5 rounded-[10px] bg-yellow-400/20 px-3 py-2.5">
-          <Info
-            className="size-4 shrink-0 text-yellow-700"
-            aria-hidden="true"
-          />
-          <p className="text-[12px] leading-5 text-foreground">
-            このページは、寄せられたご意見をAIが整理したものです。
-            <strong>佐賀市の方針や決定事項ではありません。</strong>
-          </p>
-        </div>
-      </div>
+      )}
+
+      <p className="mt-5.5 text-sm font-bold text-primary-accent md:mt-6 md:text-[15px]">
+        {subject.name}
+      </p>
+      <p className="mt-1 flex flex-wrap gap-x-7 md:gap-x-10">
+        <CountWithUnit count={summary.sourceTopicCount} unit="トピック" />
+        <CountWithUnit count={summary.sourceOpinionCount} unit="件の意見" />
+      </p>
+      <p className="mt-1 text-[13px] leading-[1.7] text-muted-foreground">
+        寄せられた声をAIが整理したものです。
+        <strong className="text-foreground">
+          佐賀市の方針・決定ではありません。
+        </strong>
+      </p>
 
       <article
-        className="theme-interview voice-summary-content rounded-2xl bg-white px-5 py-6 md:px-8"
+        className="voice-summary-content mt-7 md:mt-8"
         // 公開時に記法を検証し、描画でも8記法のタグだけを残した HTML
         dangerouslySetInnerHTML={{ __html: summary.html }}
       />
 
-      {sourceTopics.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">
-            💬このまとめのもとになったトピック
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {sourceTopics.map((topic) => (
-              <li key={topic.id}>
-                <Link
-                  href={
-                    routes.interviewThemeTopicDetail(slug, topic.id) as Route
-                  }
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 hover:bg-secondary"
-                >
-                  <span className="text-sm font-bold">
-                    {topic.title}
-                    <span className="ml-1 text-[11px] font-medium text-muted-foreground">
-                      （{topic.opinion_count}件）
-                    </span>
-                  </span>
-                  <ChevronRight
-                    className="size-4 shrink-0 text-primary-accent"
-                    aria-hidden="true"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Button asChild variant="outline" className="w-full">
-            <Link href={routes.interviewThemeTopics(slug) as Route}>
-              トピック一覧をすべて見る
-              <ChevronRight aria-hidden="true" />
-            </Link>
-          </Button>
-        </section>
-      )}
-    </VoicesPageFrame>
+      {/* まとめを作ったときの記録は10件までなので、公開中の分析から全件を出す */}
+      <SourceTopics slug={slug} topics={analysis?.topics ?? []} />
+
+      <div className="mt-10 flex flex-col gap-3">
+        <Button asChild variant="outline" className="w-full text-base">
+          <Link href={routes.home() as Route}>
+            <Undo2 className="size-5" aria-hidden="true" />
+            TOPに戻る
+          </Link>
+        </Button>
+        <ShareSummaryButton
+          title={`${VOICE_SUMMARY_LABEL}：${subject.name}`}
+          shareUrl={`${siteOrigin}${routes.interviewThemeSummary(slug)}`}
+          // メタデータの og:image と同じ（テーマのサムネイル、なければサイト共通）
+          ogImageUrl={resolveThemeShareImageUrl(
+            config.thumbnail_url,
+            siteOrigin
+          )}
+          question={summary.question}
+        />
+      </div>
+    </KikasetePageLayout>
+  );
+}
+
+/** 「12 トピック」のように、数字だけを大きく出す */
+function CountWithUnit({ count, unit }: { count: number; unit: string }) {
+  return (
+    <span className="text-[13px] font-bold md:text-sm">
+      <span className="mr-2 text-[40px] leading-[1.2] text-primary-accent md:text-[48px]">
+        {count.toLocaleString("ja-JP")}
+      </span>
+      {unit}
+    </span>
   );
 }

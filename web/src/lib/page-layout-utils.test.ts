@@ -30,6 +30,7 @@ describe("getPageLayout", () => {
   it.each([
     "/report/abc-123",
     "/report/abc-123/complete",
+    "/interviews/wakamono-shien/summary",
   ])("%s は中央の面を広くする", (pathname) => {
     expect(getPageLayout(pathname)).toEqual({
       showHeader: true,

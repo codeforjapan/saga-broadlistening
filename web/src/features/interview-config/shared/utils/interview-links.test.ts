@@ -133,9 +133,9 @@ describe("getThemeCardLink", () => {
     );
   });
 
-  it("募集終了のテーマはLPが無いため結果（トピック一覧）へ送る", () => {
+  it("募集終了のテーマはLPが無いため、みんなの声のまとめへ送る", () => {
     expect(getThemeCardLink({ slug: "kosodate", isOpen: false })).toBe(
-      "/interviews/kosodate/topics"
+      "/interviews/kosodate/summary"
     );
   });
 });
@@ -147,10 +147,10 @@ describe("getInterviewResultLink", () => {
     ).toBe("/interviews/kosodate/summary");
   });
 
-  it("公開中のまとめがなければ、トピック一覧へ送る", () => {
+  it("公開中のまとめがなければ、送り先はない", () => {
     expect(
       getInterviewResultLink({ slug: "kosodate", hasPublishedSummary: false })
-    ).toBe("/interviews/kosodate/topics");
+    ).toBeNull();
   });
 });
 

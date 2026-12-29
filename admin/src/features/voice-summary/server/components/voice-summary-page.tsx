@@ -20,7 +20,7 @@ import { loadVoiceSummaryOverview } from "../loaders/load-voice-summary-overview
 import { VoiceSummaryHistoryTable } from "./voice-summary-history-table";
 
 /**
- * ちかっときかせてまとめの生成・編集・公開画面（#160）。
+ * みんなの声のまとめの生成・編集・公開画面（#160）。
  * 公開中のトピック分析から AI で下書きを作り、確認・編集してから公開する。
  */
 export async function VoiceSummaryPage({

@@ -21,9 +21,10 @@ export type BrandConfig = {
   copyright: string;
   /**
    * AIインタビューで寄せられた意見をAIが整理した、テーマごとのまとめの呼び名
-   * （ページの見出し・パンくず・タイトルなど）
+   * まとめのページの見出しでは main と sub を2行に分け、ほかでは「main sub」とつなげて出す
+   * （タイトル・共有文・admin の画面名など）
    */
-  voiceSummaryName: string;
+  voiceSummaryName: { main: string; sub: string };
   /** 検索エンジン・SNS・PWA（manifest）向けのサイトの説明文 */
   siteDescription: string;
   /** メタデータの keywords（サービス名は自動で先頭に付く） */

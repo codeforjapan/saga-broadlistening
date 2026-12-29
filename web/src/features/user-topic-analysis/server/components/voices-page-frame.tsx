@@ -8,27 +8,20 @@ interface VoicesPageFrameProps {
   /** ページ下部のきかせてボックス。募集中でなければ null（出さない） */
   kikasete: KikaseteBoxData | null;
   children: ReactNode;
-  /** きかせてボックスの下に置く要素（共有・戻る・問題を報告する） */
-  footer?: ReactNode;
 }
 
 /**
- * みんなの声のページ（トピック一覧・トピック詳細・まとめ）の共通の枠（#159）。
+ * トピック詳細・回答一覧の共通の枠（#159）。
  * 中央1カラム（幅720px）にし、アクセントをきかせての緑にする（.theme-interview）。
  * 背景は水色をやめ、白いカードが浮いて見える薄いグレー（muted）にする。
  * ページ下部の参加導線は、TOP・親施策ページと同じきかせてボックス。
  */
-export function VoicesPageFrame({
-  kikasete,
-  children,
-  footer,
-}: VoicesPageFrameProps) {
+export function VoicesPageFrame({ kikasete, children }: VoicesPageFrameProps) {
   return (
     <div className="theme-interview min-h-dvh bg-muted pt-24 md:pt-0">
       <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-4 pb-8 md:pt-8">
         {children}
         {kikasete && <KikaseteBox {...kikasete} />}
-        {footer}
       </div>
     </div>
   );

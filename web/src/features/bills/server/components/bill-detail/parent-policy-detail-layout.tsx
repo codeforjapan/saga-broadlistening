@@ -52,8 +52,8 @@ export async function ParentPolicyDetailLayout({
     target ? getTopicAnalysisContext(target) : null,
   ]);
   const kikasete = kikaseteResult?.box ?? null;
-  const voiceSummary = topicContext?.interviewConfigId
-    ? await getPublishedVoiceSummary(topicContext.interviewConfigId)
+  const voiceSummary = topicContext?.interviewConfig
+    ? await getPublishedVoiceSummary(topicContext.interviewConfig.id)
     : null;
 
   return (
@@ -96,7 +96,7 @@ export async function ParentPolicyDetailLayout({
           </div>
         )}
 
-        {/* ちかっときかせてまとめ（まとめのプレビューとテーマのトピック一覧。どちらもなければ出さない） */}
+        {/* みんなの声のまとめ（まとめとトピックのプレビュー。どちらもなければ出さない） */}
         {target && interview && (voiceSummary || topicContext?.analysis) && (
           <section className="mt-10 flex flex-col gap-4">
             <h2 className="text-[22px] font-bold leading-9">
@@ -115,6 +115,8 @@ export async function ParentPolicyDetailLayout({
                   target={target}
                   topics={topicContext.analysis.topics}
                   publicOpinionCount={topicContext.publicOpinionCount}
+                  // まとめへのリンクは、すぐ上のプレビューにある
+                  summaryHref={null}
                 />
               )}
             </div>
