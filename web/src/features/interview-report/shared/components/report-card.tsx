@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { getPublicReportLink } from "@/features/interview-config/shared/utils/interview-links";
+import { routes } from "@/lib/routes";
 import { formatRelativeTime } from "../utils/format-relative-time";
 
 export interface ReportCardData {
@@ -13,19 +13,18 @@ export interface ReportCardData {
 interface ReportCardProps {
   report: ReportCardData;
   children?: React.ReactNode;
-  href?: string;
 }
 
 // Epic #54 で stance / role が廃止されたため、カードは立場（role_title）と
 // 要約のみを表示する。
-export function ReportCard({ report, children, href }: ReportCardProps) {
+export function ReportCard({ report, children }: ReportCardProps) {
   const relativeTime = formatRelativeTime(report.created_at);
   const summary = report.summary || "";
 
   return (
     <article className="relative bg-white rounded-lg p-4 hover:bg-muted transition-colors">
       <Link
-        href={(href ?? getPublicReportLink(report.id)) as Route}
+        href={routes.publicReport(report.id) as Route}
         prefetch={false}
         className="absolute inset-0 rounded-lg"
         aria-label={

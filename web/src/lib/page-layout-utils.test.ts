@@ -27,8 +27,11 @@ describe("getPageLayout", () => {
     });
   });
 
-  it("送信完了ページは中央の面を広くする", () => {
-    expect(getPageLayout("/report/abc-123/complete")).toEqual({
+  it.each([
+    "/report/abc-123",
+    "/report/abc-123/complete",
+  ])("%s は中央の面を広くする", (pathname) => {
+    expect(getPageLayout(pathname)).toEqual({
       showHeader: true,
       showDifficultySelector: false,
       chatSidebar: false,
@@ -38,7 +41,6 @@ describe("getPageLayout", () => {
   });
 
   it.each([
-    "/report/abc-123",
     "/bills/abc-123/interview",
     "/about",
     "/bills",

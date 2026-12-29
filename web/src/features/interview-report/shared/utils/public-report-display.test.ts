@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildPublicReportsPage,
   canViewReportWithMessages,
-  countUserMessageCharacters,
   getReportOrigin,
   getReportOriginLink,
   type PublicInterviewReport,
@@ -115,16 +114,6 @@ describe("public report display utilities", () => {
       title: "単体タイトル",
     });
     expect(selectPrimaryBillContent(null)).toBeNull();
-  });
-
-  it("ユーザーメッセージだけの文字数を数える", () => {
-    expect(
-      countUserMessageCharacters([
-        { role: "user", content: "abc" },
-        { role: "assistant", content: "ignored" },
-        { role: "user", content: "de" },
-      ])
-    ).toBe(5);
   });
 
   it("所有者は公開件数ゲートを迂回し、非所有者は公開状態と件数を満たす必要がある", () => {

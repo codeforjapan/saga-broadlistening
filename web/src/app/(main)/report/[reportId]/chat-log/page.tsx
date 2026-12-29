@@ -6,22 +6,10 @@ interface ChatLogPageProps {
   params: Promise<{
     reportId: string;
   }>;
-  searchParams: Promise<{
-    from?: string;
-  }>;
 }
 
-export default async function ChatLogPage({
-  params,
-  searchParams,
-}: ChatLogPageProps) {
+export default async function ChatLogPage({ params }: ChatLogPageProps) {
   const { reportId } = await params;
-  const { from } = await searchParams;
 
-  redirect(
-    getInterviewChatLogLink(
-      reportId,
-      from === "opinions" ? from : undefined
-    ) as Route
-  );
+  redirect(getInterviewChatLogLink(reportId) as Route);
 }

@@ -15,6 +15,7 @@ import {
 } from "@test-utils/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  findUserReportsByInterviewConfigId,
   hasUserReportForInterviewConfig,
   updateReportPublicSetting,
 } from "./interview-report-repository";
@@ -153,7 +154,7 @@ describe("updateReportPublicSetting 統合テスト", () => {
   });
 });
 
-describe("hasUserReportForInterviewConfig 統合テスト", () => {
+describe("利用者がその意見募集に送った意見の統合テスト", () => {
   let testUser: TestUser;
   let otherUser: TestUser;
   const cleanups: Array<() => Promise<void>> = [];
@@ -180,10 +181,45 @@ describe("hasUserReportForInterviewConfig 統合テスト", () => {
     return config;
   }
 
-  async function answer(configId: string, userId: string) {
+  async function answer(
+    configId: string,
+    userId: string,
+    overrides: Parameters<typeof createTestOpinion>[1] = {}
+  ) {
     const session = await createTestSession(configId, userId);
-    await createTestOpinion(session.id);
+    return createTestOpinion(session.id, overrides);
   }
+
+  it("本人がその意見募集に送った意見だけを、公開設定によらず新しい順に返す", async () => {
+    const [config, otherConfig] = await Promise.all([
+      createConfig(),
+      createConfig(),
+    ]);
+    const older = await answer(config.id, testUser.id, {
+      created_at: "2026-11-12T09:40:00.000Z",
+      is_public_by_user: false,
+    });
+    const newer = await answer(config.id, testUser.id, {
+      created_at: "2026-11-19T01:25:00.000Z",
+      is_public_by_user: true,
+    });
+    await answer(config.id, otherUser.id);
+    await answer(otherConfig.id, testUser.id);
+
+    const reports = await findUserReportsByInterviewConfigId(
+      config.id,
+      testUser.id
+    );
+
+    expect(reports).toMatchObject(
+      [newer, older].map((report) => ({
+        id: report.id,
+        final_text: report.final_text,
+        is_public_by_user: report.is_public_by_user,
+        interview_session_id: report.interview_session_id,
+      }))
+    );
+  });
 
   it("その意見募集に回答していれば true を返す", async () => {
     const config = await createConfig();
