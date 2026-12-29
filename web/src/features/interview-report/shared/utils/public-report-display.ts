@@ -148,7 +148,7 @@ export function resolveReportSubject(
   origin: ReportOrigin
 ): ReportSubject {
   return {
-    // 施策名（親施策なら「若者支援」）を出す。トピック詳細のパンくずと同じ呼び方にそろえる（#159）
+    // 施策名（親施策なら「若者支援」）を出す。回答一覧のパンくずと同じ呼び方にそろえる（#159）
     name: bill ? bill.name : origin.theme.name,
     href: getReportOriginLink(origin),
   };

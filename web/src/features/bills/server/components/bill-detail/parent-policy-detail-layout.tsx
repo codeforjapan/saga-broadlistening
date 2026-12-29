@@ -8,6 +8,7 @@ import { getKikaseteBox } from "@/features/interview-config/server/loaders/get-k
 import { themeInterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import type { KikaseteInterview } from "@/features/interview-config/shared/utils/kikasete-interview";
 import { TopicsPreviewSection } from "@/features/user-topic-analysis/server/components/topics-preview-section";
+import { getPublicOpinionCount } from "@/features/user-topic-analysis/server/loaders/get-public-opinion-count";
 import { getTopicAnalysisContext } from "@/features/user-topic-analysis/server/loaders/get-topic-analysis-context";
 import { VoiceSummaryPreview } from "@/features/voice-summary/server/components/voice-summary-preview";
 import { getPublishedVoiceSummary } from "@/features/voice-summary/server/loaders/get-published-voice-summary";
@@ -47,9 +48,10 @@ export async function ParentPolicyDetailLayout({
   // テーマ型のルート（/interviews/[slug]）には preview 用の経路がないため、
   // preview でもきかせて・トピックのリンクは公開ルートを指す（参加判定だけ preview 扱いにする）
   const target = interview ? themeInterviewTarget(interview.slug) : undefined;
-  const [kikaseteResult, topicContext] = await Promise.all([
+  const [kikaseteResult, topicContext, publicOpinionCount] = await Promise.all([
     interview ? getKikaseteBox(interview, isPreview) : null,
     target ? getTopicAnalysisContext(target) : null,
+    target ? getPublicOpinionCount(target) : 0,
   ]);
   const kikasete = kikaseteResult?.box ?? null;
   const voiceSummary = topicContext?.interviewConfig
@@ -114,7 +116,7 @@ export async function ParentPolicyDetailLayout({
                 <TopicsPreviewSection
                   target={target}
                   topics={topicContext.analysis.topics}
-                  publicOpinionCount={topicContext.publicOpinionCount}
+                  publicOpinionCount={publicOpinionCount}
                   // まとめへのリンクは、すぐ上のプレビューにある
                   summaryHref={null}
                 />

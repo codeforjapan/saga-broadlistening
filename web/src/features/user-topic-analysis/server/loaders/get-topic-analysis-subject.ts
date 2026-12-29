@@ -2,20 +2,14 @@ import "server-only";
 
 import { cache } from "react";
 import { getBillById } from "@/features/bills/server/loaders/get-bill-by-id";
+import type { InterviewConfig } from "@/features/interview-config/server/loaders/get-interview-config";
 import {
   getResultsInterviewConfigBySlug,
   type InterviewConfigWithPolicies,
 } from "@/features/interview-config/server/loaders/get-interview-config-by-slug";
-import {
-  getKikaseteBoxByConfigId,
-  type KikaseteBoxData,
-} from "@/features/interview-config/server/loaders/get-kikasete-box";
 import { getPrimaryInterviewConfig } from "@/features/interview-config/server/loaders/get-linked-interview-config-id";
 import type { InterviewTarget } from "@/features/interview-config/shared/types/interview-target";
-import {
-  isOpenInterview,
-  selectPrimaryPolicyId,
-} from "@/features/interview-config/shared/utils/interview-visibility";
+import { selectPrimaryPolicyId } from "@/features/interview-config/shared/utils/interview-visibility";
 import {
   buildPolicyTopicSubject,
   buildThemeTopicSubject,
@@ -31,11 +25,9 @@ import {
  */
 export type TopicAnalysisSubjectContext = {
   /** 分析・回答一覧の対象になる意見募集。解決できなければ null */
-  interviewConfig: { id: string; slug: string } | null;
+  interviewConfig: Pick<InterviewConfig, "id" | "slug" | "status"> | null;
   /** 見出し・戻り導線に使う対象（施策 or テーマ） */
   subject: TopicAnalysisSubject;
-  /** ページ下部のきかせてボックス。募集中でない、または閲覧者が回答済みなら null */
-  kikasete: KikaseteBoxData | null;
 };
 
 const getPolicySubject = cache(
@@ -47,16 +39,9 @@ const getPolicySubject = cache(
 
     if (!bill) return null;
 
-    // 募集中の意見募集があるときだけ参加導線を出す（募集終了後は結果だけ見せる）。
-    const kikasete =
-      primaryConfig != null && isOpenInterview(primaryConfig.status)
-        ? await getKikaseteBoxByConfigId(primaryConfig.id)
-        : null;
-
     return {
       interviewConfig: primaryConfig,
       subject: buildPolicyTopicSubject({ id: policyId, name: bill.name }),
-      kikasete,
     };
   }
 );
@@ -79,15 +64,10 @@ const getThemeSubject = cache(
     const result = await getResultsInterviewConfigBySlug(slug);
     if (!result) return null;
 
-    const { config } = result;
-    const [subject, kikasete] = await Promise.all([
-      getThemeTopicSubject(result),
-      isOpenInterview(config.status)
-        ? getKikaseteBoxByConfigId(config.id)
-        : null,
-    ]);
-
-    return { interviewConfig: config, subject, kikasete };
+    return {
+      interviewConfig: result.config,
+      subject: await getThemeTopicSubject(result),
+    };
   }
 );
 

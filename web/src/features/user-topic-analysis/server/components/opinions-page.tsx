@@ -1,7 +1,9 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
+import { getKikaseteBoxByConfigId } from "@/features/interview-config/server/loaders/get-kikasete-box";
 import type { InterviewTarget } from "@/features/interview-config/shared/types/interview-target";
+import { isOpenInterview } from "@/features/interview-config/shared/utils/interview-visibility";
 import { RespondentList } from "../../client/components/respondent-list";
 import { getPublicRespondents } from "../loaders/get-public-respondents";
 import { getTopicAnalysisSubject } from "../loaders/get-topic-analysis-subject";
@@ -27,9 +29,14 @@ export async function OpinionsPage({ target }: OpinionsPageProps) {
     notFound();
   }
 
-  const respondents = context.interviewConfig
-    ? await getPublicRespondents(context.interviewConfig.id)
-    : [];
+  const { interviewConfig } = context;
+  const [respondents, kikasete] = await Promise.all([
+    interviewConfig ? getPublicRespondents(interviewConfig.id) : [],
+    // 募集が終わったテーマでは参加導線を出さないので、読み込みもしない
+    interviewConfig && isOpenInterview(interviewConfig.status)
+      ? getKikaseteBoxByConfigId(interviewConfig.id)
+      : null,
+  ]);
 
   return (
     <AnalysisPageLayout
@@ -38,7 +45,7 @@ export async function OpinionsPage({ target }: OpinionsPageProps) {
       heading="👫AIインタビューの回答一覧"
       count={`${respondents.length}人`}
       notice="実際に回答された一人ひとりのAIインタビューの内容と、会話ログを読むことができます。公開に同意されたインタビュー回答のみ掲載しています。"
-      kikasete={context.kikasete}
+      kikasete={kikasete}
     >
       {respondents.length > 0 ? (
         // 相対日時はサーバーで基準時刻を固定し、クライアントでの再計算ずれを防ぐ。

@@ -170,7 +170,7 @@ describe("getReportOriginLink", () => {
 });
 
 describe("resolveReportSubject", () => {
-  it("施策があれば施策名と施策のページを使う（トピック詳細のパンくずとそろえる）", () => {
+  it("施策があれば施策名と施策のページを使う（回答一覧のパンくずとそろえる）", () => {
     expect(
       resolveReportSubject(
         { name: "若者支援" },
