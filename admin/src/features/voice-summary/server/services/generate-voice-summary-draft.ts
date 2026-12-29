@@ -28,7 +28,7 @@ import {
 
 const PROMPT_KEY = "voice-summary-system";
 
-/** まとめに出す「もとになったトピック」の数（公開画面は上位3件を出す） */
+/** まとめを作ったときの記録として残すトピックの数（公開画面は公開中の分析から全件を出す） */
 const SOURCE_TOPIC_LIMIT = 10;
 
 export type GenerateVoiceSummaryDraftResult =

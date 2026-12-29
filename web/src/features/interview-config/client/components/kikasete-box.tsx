@@ -117,6 +117,10 @@ function KikaseteStartAction({
   start: KikaseteStart;
   stacked: boolean;
 }) {
+  // 募集が終わったことは問いかけの文で伝えている
+  if (start.kind === "closed") {
+    return null;
+  }
   if (start.kind === "guide") {
     return <ExternalIdentityGuideNotice participation={start.participation} />;
   }

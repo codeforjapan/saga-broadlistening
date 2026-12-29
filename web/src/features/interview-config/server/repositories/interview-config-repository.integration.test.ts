@@ -1,4 +1,5 @@
 import {
+  adminClient,
   cleanupAll,
   cleanupTestInterviewConfig,
   cleanupTestTag,
@@ -11,6 +12,7 @@ import {
 } from "@test-utils/utils";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  findClosedInterviewConfigsWithPublishedSummary,
   findInterviewConfigWithPoliciesById,
   findOpenInterviewConfigs,
   findOpenInterviewConfigWithPoliciesBySlug,
@@ -166,6 +168,56 @@ describe("findOpenInterviewConfigs 統合テスト", () => {
 
     expect(ids).toContain(config.id);
     expect(ids).toContain(secondConfig.id);
+  });
+});
+
+/**
+ * 「募集終了したテーマ」はまとめのページへ送るので、まとめを公開中のテーマだけを返す。
+ * 絞り込みは PostgREST の inner join に任せているため、実DBに繋いで検証する。
+ */
+describe("findClosedInterviewConfigsWithPublishedSummary 統合テスト", () => {
+  const configIds: string[] = [];
+
+  afterEach(async () => {
+    await cleanupAll(...configIds.map((id) => cleanupTestInterviewConfig(id)));
+    configIds.length = 0;
+  });
+
+  async function createThemeWithSummary(
+    status: "open" | "closed",
+    summaryStatus: "draft" | "published" | null
+  ) {
+    const config = await createTestInterviewConfig({ status });
+    configIds.push(config.id);
+    if (summaryStatus) {
+      const { error } = await adminClient.from("theme_voice_summaries").insert({
+        interview_config_id: config.id,
+        content_md: "# 問い",
+        status: summaryStatus,
+        published_at:
+          summaryStatus === "published" ? new Date().toISOString() : null,
+        source_topic_count: 1,
+        source_opinion_count: 1,
+      });
+      if (error) throw new Error(`まとめの作成失敗: ${error.message}`);
+    }
+    return config.id;
+  }
+
+  it("募集終了で、まとめを公開中のテーマだけを返す", async () => {
+    const published = await createThemeWithSummary("closed", "published");
+    const draftOnly = await createThemeWithSummary("closed", "draft");
+    const withoutSummary = await createThemeWithSummary("closed", null);
+    const open = await createThemeWithSummary("open", "published");
+
+    const ids = (await findClosedInterviewConfigsWithPublishedSummary()).map(
+      (row) => row.id
+    );
+
+    expect(ids).toContain(published);
+    expect(ids).not.toContain(draftOnly);
+    expect(ids).not.toContain(withoutSummary);
+    expect(ids).not.toContain(open);
   });
 });
 

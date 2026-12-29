@@ -9,7 +9,7 @@ import {
   toInterviewThemeRows,
 } from "../../shared/utils/interview-theme";
 import {
-  findClosedInterviewConfigsWithPublishedAnalysis,
+  findClosedInterviewConfigsWithPublishedSummary,
   findOpenInterviewConfigs,
 } from "../repositories/interview-config-repository";
 
@@ -33,12 +33,12 @@ export const getInterviewThemes = unstable_cache(
 );
 
 /**
- * 募集が終わったテーマのうち、公開中のトピック分析があるものを取得する。
+ * 募集が終わったテーマのうち、公開中のみんなの声のまとめがあるものを取得する。
  * テーマ一覧ページの「募集終了したテーマ」セクションで使う（結果だけ読める導線）。
  */
 export const getClosedInterviewThemes = unstable_cache(
   async (): Promise<InterviewTheme[]> =>
-    buildThemes(await findClosedInterviewConfigsWithPublishedAnalysis()),
+    buildThemes(await findClosedInterviewConfigsWithPublishedSummary()),
   ["closed-interview-themes"],
   {
     revalidate: 600, // 10分（600秒）

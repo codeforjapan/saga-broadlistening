@@ -2,7 +2,10 @@ import "server-only";
 
 import { cache } from "react";
 import { getBillById } from "@/features/bills/server/loaders/get-bill-by-id";
-import { getResultsInterviewConfigBySlug } from "@/features/interview-config/server/loaders/get-interview-config-by-slug";
+import {
+  getResultsInterviewConfigBySlug,
+  type InterviewConfigWithPolicies,
+} from "@/features/interview-config/server/loaders/get-interview-config-by-slug";
 import {
   getKikaseteBoxByConfigId,
   type KikaseteBoxData,
@@ -28,7 +31,7 @@ import {
  */
 export type TopicAnalysisSubjectContext = {
   /** 分析・回答一覧の対象になる意見募集。解決できなければ null */
-  interviewConfigId: string | null;
+  interviewConfig: { id: string; slug: string } | null;
   /** 見出し・戻り導線に使う対象（施策 or テーマ） */
   subject: TopicAnalysisSubject;
   /** ページ下部のきかせてボックス。募集中でない、または閲覧者が回答済みなら null */
@@ -44,41 +47,47 @@ const getPolicySubject = cache(
 
     if (!bill) return null;
 
+    // 募集中の意見募集があるときだけ参加導線を出す（募集終了後は結果だけ見せる）。
+    const kikasete =
+      primaryConfig != null && isOpenInterview(primaryConfig.status)
+        ? await getKikaseteBoxByConfigId(primaryConfig.id)
+        : null;
+
     return {
-      interviewConfigId: primaryConfig?.id ?? null,
+      interviewConfig: primaryConfig,
       subject: buildPolicyTopicSubject({ id: policyId, name: bill.name }),
-      // 募集中の意見募集があるときだけ参加導線を出す（募集終了後は結果だけ見せる）。
-      kikasete:
-        primaryConfig != null && isOpenInterview(primaryConfig.status)
-          ? await getKikaseteBoxByConfigId(primaryConfig.id)
-          : null,
+      kikasete,
     };
   }
 );
+
+/** テーマの見出しと戻り先。つながる施策（親施策）があれば、その施策を起点にする（#159） */
+export async function getThemeTopicSubject({
+  config,
+  policies,
+}: InterviewConfigWithPolicies): Promise<TopicAnalysisSubject> {
+  const policyId = selectPrimaryPolicyId(policies);
+  const policy = policyId ? await getBillById(policyId) : null;
+  return buildThemeTopicSubject({
+    name: config.name,
+    policy: policy ? { id: policy.id, name: policy.name } : null,
+  });
+}
 
 const getThemeSubject = cache(
   async (slug: string): Promise<TopicAnalysisSubjectContext | null> => {
     const result = await getResultsInterviewConfigBySlug(slug);
     if (!result) return null;
 
-    const { config, policies } = result;
-    // テーマにつながる施策（親施策）をパンくずの起点にする（#159）
-    const policyId = selectPrimaryPolicyId(policies);
-    const [policy, kikasete] = await Promise.all([
-      policyId ? getBillById(policyId) : null,
+    const { config } = result;
+    const [subject, kikasete] = await Promise.all([
+      getThemeTopicSubject(result),
       isOpenInterview(config.status)
         ? getKikaseteBoxByConfigId(config.id)
         : null,
     ]);
 
-    return {
-      interviewConfigId: config.id,
-      subject: buildThemeTopicSubject({
-        name: config.name,
-        policy: policy ? { id: policy.id, name: policy.name } : null,
-      }),
-      kikasete,
-    };
+    return { interviewConfig: config, subject, kikasete };
   }
 );
 

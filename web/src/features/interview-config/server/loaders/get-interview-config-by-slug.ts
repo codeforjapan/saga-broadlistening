@@ -77,7 +77,7 @@ const _getCachedInterviewConfigBySlug = unstable_cache(
 
 /**
  * slug から結果表示用の意見募集を、紐づく施策つきで取得する。
- * テーマ単独のトピック分析（/interviews/[slug]/topics）の入口で使う。
+ * みんなの声のまとめ（/interviews/[slug]/summary）とトピック詳細の入口で使う。
  *
  * 募集が終わった（closed）テーマでも分析結果は見せるため、参加導線と違って
  * status = 'open' に限定しない。下書き（draft）と未公開施策の意見募集は除外する。

@@ -6,7 +6,6 @@ import {
 import {
   buildPolicyTopicSubject,
   buildThemeTopicSubject,
-  getSubjectKindLabel,
   getTopicListHeading,
 } from "./topic-analysis-subject";
 
@@ -42,15 +41,6 @@ describe("getTopicListHeading", () => {
     );
     expect(getTopicListHeading(themeInterviewTarget("kosodate"))).toBe(
       "💬テーマのトピック一覧"
-    );
-  });
-});
-
-describe("getSubjectKindLabel", () => {
-  it("起点によって対象の呼び方を返す", () => {
-    expect(getSubjectKindLabel(policyInterviewTarget("policy-1"))).toBe("施策");
-    expect(getSubjectKindLabel(themeInterviewTarget("kosodate"))).toBe(
-      "テーマ"
     );
   });
 });

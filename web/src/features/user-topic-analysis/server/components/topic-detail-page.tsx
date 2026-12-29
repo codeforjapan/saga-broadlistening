@@ -1,5 +1,6 @@
 import "server-only";
 
+import { VOICE_SUMMARY_LABEL } from "@mirai-gikai/branding/site";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -7,10 +8,7 @@ import { notFound } from "next/navigation";
 import type { InterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { TopicOpinionList } from "../../client/components/topic-opinion-list";
 import { splitSummaryLines } from "../../shared/utils/split-summary-lines";
-import {
-  getTopicDetailLink,
-  getTopicsLink,
-} from "../../shared/utils/topic-analysis-links";
+import { getTopicDetailLink } from "../../shared/utils/topic-analysis-links";
 import { getTopicAnalysisContext } from "../loaders/get-topic-analysis-context";
 import { getTopicLocation } from "../loaders/get-topic-location";
 import { TopicSubjectHeader } from "./topic-subject-header";
@@ -89,14 +87,16 @@ export async function TopicDetailPage({
   const nowMs = Date.now();
 
   const { topic, position, total, prevTopicId, nextTopicId } = detail;
-  const { subject } = context;
+  const { subject, summaryHref } = context;
 
   return (
     <VoicesPageFrame kikasete={context.kikasete}>
       <TopicSubjectHeader
         subject={subject}
         trail={[
-          { label: "トピック一覧", href: getTopicsLink(target) },
+          ...(summaryHref
+            ? [{ label: VOICE_SUMMARY_LABEL, href: summaryHref }]
+            : []),
           { label: "トピック詳細" },
         ]}
       />

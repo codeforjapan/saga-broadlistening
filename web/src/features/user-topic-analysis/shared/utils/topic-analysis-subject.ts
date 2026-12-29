@@ -33,14 +33,7 @@ export function buildThemeTopicSubject(theme: {
     : { name: theme.name, href: null };
 }
 
-/**
- * 意見を寄せる対象の呼び方。見出しやページタイトルで「施策の〜」「テーマの〜」を出し分ける。
- */
-export function getSubjectKindLabel(target: InterviewTarget): string {
-  return target.kind === "theme" ? "テーマ" : "施策";
-}
-
-/** トピック一覧の見出し。何について整理した意見なのかを起点に合わせて出す。 */
+/** トピックのプレビューの見出し。何について整理した意見なのかを起点に合わせて出す。 */
 export function getTopicListHeading(target: InterviewTarget): string {
-  return `💬${getSubjectKindLabel(target)}のトピック一覧`;
+  return `💬${target.kind === "theme" ? "テーマ" : "施策"}のトピック一覧`;
 }

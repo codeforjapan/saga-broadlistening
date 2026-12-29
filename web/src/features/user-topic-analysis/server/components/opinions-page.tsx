@@ -27,8 +27,8 @@ export async function OpinionsPage({ target }: OpinionsPageProps) {
     notFound();
   }
 
-  const respondents = context.interviewConfigId
-    ? await getPublicRespondents(context.interviewConfigId)
+  const respondents = context.interviewConfig
+    ? await getPublicRespondents(context.interviewConfig.id)
     : [];
 
   return (

@@ -1,52 +1,6 @@
 import { VOICE_SUMMARY_LABEL } from "@mirai-gikai/branding/site";
 import { describe, expect, it } from "vitest";
-import {
-  buildVoiceSummaryMetadata,
-  formatVoiceSummaryMeta,
-  selectSourceTopics,
-} from "./voice-summary-view";
-
-describe("formatVoiceSummaryMeta", () => {
-  it("トピック数・意見数と更新日を出す", () => {
-    expect(
-      formatVoiceSummaryMeta({
-        topicCount: 12,
-        opinionCount: 1086,
-        publishedAt: "2026-10-08T03:00:00Z",
-      })
-    ).toBe("12件のトピック・1,086件の意見をもとにAIが整理 · 2026.10.8 更新");
-  });
-
-  it("公開日がなければ件数だけ", () => {
-    expect(
-      formatVoiceSummaryMeta({
-        topicCount: 1,
-        opinionCount: 2,
-        publishedAt: null,
-      })
-    ).toBe("1件のトピック・2件の意見をもとにAIが整理");
-  });
-});
-
-describe("selectSourceTopics", () => {
-  const topics = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
-
-  it("記録した順に上位3件を選ぶ", () => {
-    expect(selectSourceTopics(["d", "b", "a", "c"], topics)).toEqual([
-      { id: "d" },
-      { id: "b" },
-      { id: "a" },
-    ]);
-  });
-
-  it("見つからないトピックは飛ばす", () => {
-    expect(selectSourceTopics(["x", "c"], topics)).toEqual([{ id: "c" }]);
-  });
-
-  it("記録がなければ空", () => {
-    expect(selectSourceTopics([], topics)).toEqual([]);
-  });
-});
+import { buildVoiceSummaryMetadata } from "./voice-summary-view";
 
 describe("buildVoiceSummaryMetadata", () => {
   const base = {

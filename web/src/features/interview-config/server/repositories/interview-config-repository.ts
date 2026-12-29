@@ -202,20 +202,19 @@ export async function findOpenInterviewConfigs() {
 }
 
 /**
- * 募集が終わった（closed）テーマのうち、公開中のトピック分析があるものを取得する。
+ * 募集が終わった（closed）テーマのうち、公開中のみんなの声のまとめがあるものを取得する。
  *
- * 募集終了テーマは参加できないため、一覧に出す意味があるのは結果を読めるものだけ。
- * `topic_analysis_version` を inner join + is_published で絞ることで、
- * 「公開済みの分析があるか」を1本のクエリで判定する
- * （one_published_per_interview_config の部分ユニークインデックスに当たる）。
+ * 募集終了テーマは参加できないため、一覧に出す意味があるのは結果（まとめ）を読めるものだけ。
+ * `theme_voice_summaries` を inner join + status で絞ることで、
+ * 「公開中のまとめがあるか」を1本のクエリで判定する（公開中はテーマごとに1件）。
  */
-export async function findClosedInterviewConfigsWithPublishedAnalysis() {
+export async function findClosedInterviewConfigsWithPublishedSummary() {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("interview_configs")
-    .select(`${CONFIG_LIST_SELECT}, topic_analysis_version!inner (id)`)
+    .select(`${CONFIG_LIST_SELECT}, theme_voice_summaries!inner (id)`)
     .eq("status", "closed")
-    .eq("topic_analysis_version.is_published", true)
+    .eq("theme_voice_summaries.status", "published")
     .not(COMPLETED_SESSIONS_FILTER, "is", null)
     .order("created_at", { ascending: false })
     .limit(CLOSED_CONFIG_LIST_LIMIT)

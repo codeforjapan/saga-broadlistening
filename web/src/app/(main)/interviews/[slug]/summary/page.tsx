@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getResultsInterviewConfigBySlug } from "@/features/interview-config/server/loaders/get-interview-config-by-slug";
 import { resolveThemeShareImageUrl } from "@/features/interview-config/shared/utils/interview-share-image";
 import {
   loadVoiceSummaryPage,
@@ -17,16 +16,13 @@ export async function generateMetadata({
   params,
 }: ThemeSummaryPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const [loaded, result] = await Promise.all([
-    loadVoiceSummaryPage(slug),
-    getResultsInterviewConfigBySlug(slug),
-  ]);
+  const loaded = await loadVoiceSummaryPage(slug);
   return buildVoiceSummaryMetadata({
-    subjectName: loaded?.context.subject.name ?? null,
+    subjectName: loaded?.subject.name ?? null,
     lead: loaded?.summary.lead ?? null,
     canonical: routes.interviewThemeSummary(slug),
     shareImageUrl: resolveThemeShareImageUrl(
-      result?.config.thumbnail_url,
+      loaded?.config.thumbnail_url,
       env.webUrl
     ),
   });

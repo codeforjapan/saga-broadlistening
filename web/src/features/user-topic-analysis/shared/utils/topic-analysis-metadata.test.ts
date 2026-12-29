@@ -2,39 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildOpinionsMetadata,
   buildTopicDetailMetadata,
-  buildTopicListMetadata,
 } from "./topic-analysis-metadata";
 
 const shareImageUrl = "https://web.example.com/ogp.jpg";
-
-describe("buildTopicListMetadata", () => {
-  it("対象の呼び方と名前をタイトルに入れる", () => {
-    const metadata = buildTopicListMetadata({
-      subjectName: "子育て支援策",
-      subjectKindLabel: "施策",
-      canonical: "/bills/policy-1/topics",
-      shareImageUrl,
-    });
-
-    expect(metadata.title).toBe("施策のトピック一覧 - 子育て支援策");
-    expect(metadata.description).toBe(
-      "子育て支援策に寄せられた意見をAIが整理したトピック一覧"
-    );
-    expect(metadata.alternates?.canonical).toBe("/bills/policy-1/topics");
-    expect(metadata.openGraph).toMatchObject({ type: "website" });
-  });
-
-  it("テーマ配下では呼び方が変わる", () => {
-    const metadata = buildTopicListMetadata({
-      subjectName: "まちの未来について",
-      subjectKindLabel: "テーマ",
-      canonical: "/interviews/machi/topics",
-      shareImageUrl,
-    });
-
-    expect(metadata.title).toBe("テーマのトピック一覧 - まちの未来について");
-  });
-});
 
 describe("buildTopicDetailMetadata", () => {
   it("トピック名と説明をタイトル・説明に使う", () => {

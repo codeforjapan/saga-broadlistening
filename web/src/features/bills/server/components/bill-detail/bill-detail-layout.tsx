@@ -8,6 +8,7 @@ import { getInterviewParticipationView } from "@/features/interview-config/serve
 import { policyInterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { TopicsPreviewSection } from "@/features/user-topic-analysis/server/components/topics-preview-section";
 import { getTopicAnalysisContext } from "@/features/user-topic-analysis/server/loaders/get-topic-analysis-context";
+import { getOpinionCountLink } from "@/features/user-topic-analysis/shared/utils/topic-analysis-links";
 import { BillDetailClient } from "../../../client/components/bill-detail/bill-detail-client";
 import { BillDisclaimer } from "../../../client/components/bill-detail/bill-disclaimer";
 import type { BillWithContent } from "../../../shared/types";
@@ -47,7 +48,7 @@ export async function BillDetailLayout({
     ? [null, null]
     : await Promise.all([
         getInterviewConfig(bill.id),
-        // トピック一覧ページと同じ経路で公開中の分析と公開意見件数を引く。
+        // 公開中の分析と公開意見件数、まとめへのリンクをまとめて引く。
         getTopicAnalysisContext(target),
       ]);
   const showInterviewEntry = shouldShowInterviewEntry({
@@ -80,6 +81,14 @@ export async function BillDetailLayout({
           hasInterviewConfig={showInterviewEntry}
           opinionCount={topicContext?.analysis?.total_opinions ?? 0}
           topicCount={topicContext?.analysis?.topics.length ?? 0}
+          countHref={
+            topicContext &&
+            getOpinionCountLink({
+              target,
+              summaryHref: topicContext.summaryHref,
+              publicOpinionCount: topicContext.publicOpinionCount,
+            })
+          }
         />
         <Container>
           <BillContent bill={bill} />
@@ -93,13 +102,14 @@ export async function BillDetailLayout({
           </div>
         )}
 
-        {/* 施策のトピック一覧（AIインタビュー意見の整理）。子施策では親施策ページに集約する */}
+        {/* 施策のトピック（AIインタビュー意見の整理）。子施策では親施策ページに集約する */}
         {topicContext && (
           <div className="my-8">
             <TopicsPreviewSection
               target={target}
               topics={topicContext.analysis?.topics ?? []}
               publicOpinionCount={topicContext.publicOpinionCount}
+              summaryHref={topicContext.summaryHref}
             />
           </div>
         )}

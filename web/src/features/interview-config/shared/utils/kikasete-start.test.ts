@@ -45,4 +45,15 @@ describe("resolveKikaseteStart", () => {
       });
     }
   });
+
+  it("募集が終わっていてまとめが公開前なら、押せるものを出さない", () => {
+    expect(
+      resolveKikaseteStart({
+        isOpen: false,
+        startHref: "/interviews/wakamono-shien",
+        resultHref: null,
+        participation: { kind: "allowed" },
+      })
+    ).toEqual({ kind: "closed" });
+  });
 });

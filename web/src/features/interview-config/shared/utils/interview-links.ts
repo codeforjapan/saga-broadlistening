@@ -82,7 +82,7 @@ export function getThemeHomeLink(theme: {
  * テーマ一覧のカードから飛ばす先を取得。
  *
  * 募集中のテーマは参加導線（テーマのLP）へ。募集が終わったテーマはLPが公開されないため、
- * 寄せられた意見のまとめ（トピック一覧）へ送る。
+ * みんなの声のまとめへ送る（一覧には、まとめを公開中のテーマだけを出す）。
  * 「募集終了テーマの読者をどこへ送るか」は getThemeHomeLink と揃えてここで決める。
  */
 export function getThemeCardLink(theme: {
@@ -91,22 +91,22 @@ export function getThemeCardLink(theme: {
 }): string {
   return theme.isOpen
     ? getInterviewLPLink(themeInterviewTarget(theme.slug))
-    : routes.interviewThemeTopics(theme.slug);
+    : routes.interviewThemeSummary(theme.slug);
 }
 
 /**
- * 募集が終わったテーマの「結果を見る」の遷移先を取得。
+ * テーマの結果を見せる遷移先を取得（募集が終わったテーマの「結果を見る」など）。
  *
- * 公開中のみんなの声のまとめがあればまとめへ、なければトピック一覧へ送る。
+ * 公開中のみんなの声のまとめがあればまとめへ送る。なければ見せる結果がまだないので null。
  * 終わったテーマの LP は公開されないので遷移先にしない（getThemeCardLink と同じ）。
  */
 export function getInterviewResultLink(theme: {
   slug: string;
   hasPublishedSummary: boolean;
-}): string {
+}): string | null {
   return theme.hasPublishedSummary
     ? routes.interviewThemeSummary(theme.slug)
-    : routes.interviewThemeTopics(theme.slug);
+    : null;
 }
 
 /**
