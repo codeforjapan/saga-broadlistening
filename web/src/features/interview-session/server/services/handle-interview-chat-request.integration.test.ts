@@ -1,6 +1,5 @@
 import {
   adminClient,
-  cleanupTestPolicy,
   cleanupTestUser,
   createTestInterviewData,
   createTestUser,
@@ -130,21 +129,21 @@ function parseStored(content: string): Record<string, unknown> {
 describe("handleInterviewChatRequest 統合テスト", () => {
   let testUser: TestUser;
   let sessionId: string;
-  let billId: string;
   let session: InterviewSession;
   let config: InterviewConfig;
+  let cleanupInterviewData: () => Promise<void>;
 
   beforeEach(async () => {
     testUser = await createTestUser();
     const data = await createTestInterviewData(testUser.id);
     sessionId = data.session.id;
-    billId = data.policy.id;
     session = data.session;
     config = data.config;
+    cleanupInterviewData = data.cleanup;
   });
 
   afterEach(async () => {
-    await cleanupTestPolicy(billId);
+    await cleanupInterviewData();
     await cleanupTestUser(testUser.id);
   });
 
