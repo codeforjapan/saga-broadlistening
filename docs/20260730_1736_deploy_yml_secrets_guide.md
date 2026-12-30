@@ -25,16 +25,13 @@ environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
 
 ## 2. 必要な GitHub Secrets 一覧
 
-`deploy.yml` で参照されている Secret は合計 **8種類** です。
+`deploy.yml` で参照されている Secret は合計 **5種類** です。
 
 | Secret 名 | 関連サービス | 役割概要 |
 |---|---|---|
 | `SUPABASE_ACCESS_TOKEN` | Supabase | Supabase API 操作用パーソナルアクセストークン |
 | `SUPABASE_PROJECT_REF` | Supabase | 対象環境の Supabase プロジェクト参照 ID |
 | `SUPABASE_DB_PASSWORD` | Supabase | DBマイグレーション適用用のデータベース接続パスワード |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | GCP / Supabase | Adminログイン用 Google OAuth Client ID |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | GCP / Supabase | Adminログイン用 Google OAuth Client Secret |
-| `ADMIN_AUTH_CALLBACK_URL` | Admin / Supabase | Adminアプリの OAuth ログイン後コールバック URL |
 | `WEB_VERCEL_DEPLOY_HOOK_URL` | Vercel | Web アプリの自動デプロイを起動するフック URL |
 | `ADMIN_VERCEL_DEPLOY_HOOK_URL` | Vercel | Admin アプリの自動デプロイを起動するフック URL |
 
@@ -71,34 +68,9 @@ environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
 
 ---
 
-### 3.2. Google Auth / Supabase Auth 関連 Secrets
+### 3.2. Vercel デプロイフック Secrets
 
-#### ④ `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` & ⑤ `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`
-- **概要**: Admin アプリの Google ログイン（Supabase Auth 連携）に必要な OAuth クライアント情報。`supabase config push` 実行時に Supabase の設定へ反映されます。
-- **取得手順**:
-  1. [Google Cloud Console](https://console.cloud.google.com/) にログイン。
-  2. 対象プロジェクトを選択し、**APIs & Services** > **Credentials** を開く。
-  3. **Create Credentials** > **OAuth client ID** をクリック。
-  4. 設定内容:
-     - **Application type**: `Web application`
-     - **Name**: `みらい議会 Admin (<環境名>)`
-     - **Authorized redirect URIs**: `https://<SUPABASE_PROJECT_REF>.supabase.co/auth/v1/callback`
-  5. 作成後に表示される **Client ID** と **Client Secret** を控える。
-  *(詳細は `docs/20260407_1800_adminGoogleログイン設定手順.md` を参照)*
-
-#### ⑥ `ADMIN_AUTH_CALLBACK_URL`
-- **概要**: Admin アプリが Supabase Auth で認証を終えた後にリダイレクトされるアプリケーション側のコールバック URL。
-- **設定値の決定方法**:
-  - **staging 環境**: `https://<staging-admin-domain>/api/auth/callback`
-    *(例: `https://mirai-gikai-admin-staging.vercel.app/api/auth/callback`)*
-  - **production 環境**: `https://<production-admin-domain>/api/auth/callback`
-    *(例: `https://admin.mirai-gikai.org/api/auth/callback`)*
-
----
-
-### 3.3. Vercel デプロイフック Secrets
-
-#### ⑦ `WEB_VERCEL_DEPLOY_HOOK_URL`
+#### ④ `WEB_VERCEL_DEPLOY_HOOK_URL`
 - **概要**: Web アプリ (公開用 Next.js) のデプロイを無停止でトリガーするための Vercel Deploy Hook URL。
 - **取得手順**:
   1. [Vercel Dashboard](https://vercel.com/) にログインし、`web` プロジェクトを選択。
@@ -109,7 +81,7 @@ environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
      - **Target Branch**: `production` の場合は `main`、`staging` の場合は `develop`
   5. 生成された Deploy Hook URL（`https://api.vercel.com/v1/integrations/deploy/Qm...`）をコピー。
 
-#### ⑧ `ADMIN_VERCEL_DEPLOY_HOOK_URL`
+#### ⑤ `ADMIN_VERCEL_DEPLOY_HOOK_URL`
 - **概要**: Admin アプリ (管理用 Next.js) のデプロイを無停止でトリガーするための Vercel Deploy Hook URL。
 - **取得手順**:
   1. Vercel Dashboard で `admin` プロジェクトを選択。
@@ -131,7 +103,7 @@ environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
 3. 以下の2つの環境を作成（存在しない場合）:
    - `production`
    - `staging`
-4. 各 Environment の **Environment secrets** セクションで **Add secret** をクリックし、上記 8 つの Secret を環境ごとにそれぞれ登録する。
+4. 各 Environment の **Environment secrets** セクションで **Add secret** をクリックし、上記 5 つの Secret を環境ごとにそれぞれ登録する。
 
 > [!IMPORTANT]
 > `SUPABASE_PROJECT_REF` や `WEB_VERCEL_DEPLOY_HOOK_URL` などは、`production` 環境と `staging` 環境で参照先プロジェクト・ブランチが異なるため、必ずそれぞれの環境に適した値を設定してください。
@@ -140,5 +112,4 @@ environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
 
 ## 関連ドキュメント
 - [Vercel デプロイ & セットアップガイド](file:///Users/shugo/Develops/code4japan/mirai-gikai/docs/20260730_1844_vercel_deploy_guide.md)
-- [admin Google ログイン設定手順](file:///Users/shugo/Develops/code4japan/mirai-gikai/docs/20260407_1800_adminGoogleログイン設定手順.md)
 

@@ -1,8 +1,6 @@
 "use client";
 
 import { ArrowRight, LockOpen } from "lucide-react";
-import Image from "next/image";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,59 +8,42 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PublicNotice } from "./public-setting-notice";
 
 interface MakePublicModalProps {
+  /** テーマが会話ログを公開する設定か（#278） */
+  chatLogPublic: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   isSubmitting: boolean;
-}
-
-function CheckListItem({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex items-start gap-3">
-      <Image
-        src="/icons/check-circle.svg"
-        alt=""
-        width={20}
-        height={20}
-        className="flex-shrink-0 mt-1"
-      />
-      <p className="text-sm font-medium leading-relaxed">{children}</p>
-    </div>
-  );
+  /** 閉じたあとのフォーカスの戻し先を決める */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function MakePublicModal({
+  chatLogPublic,
   open,
   onOpenChange,
   onConfirm,
   isSubmitting,
+  onCloseAutoFocus,
 }: MakePublicModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="py-9">
+      <DialogContent
+        className="theme-interview gap-6 py-9"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-primary-accent text-center leading-relaxed">
-            インタビュー内容を
-            <br />
             公開に切り替えますか？
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 mt-6">
-          <CheckListItem>
-            公開を許可した場合、今後みらい議会にあなたのご意見の要約とインタビュー原文が匿名で掲載されることがあります。
-          </CheckListItem>
-          <CheckListItem>
-            さまざまな意見が公開されることで、より深い法案議論が実現できます。
-          </CheckListItem>
-          <p className="text-sm text-black">
-            非公開で提出した場合でも、ご意見は党内での政策検討に活用させていただきます。
-          </p>
-        </div>
+        <PublicNotice chatLogPublic={chatLogPublic} />
 
-        <div className="space-y-3 mt-6">
+        <div className="space-y-3">
           <Button
             onClick={onConfirm}
             disabled={isSubmitting}
@@ -76,7 +57,7 @@ export function MakePublicModal({
             variant="ghost"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
-            className="w-full text-gray-500"
+            className="w-full text-muted-foreground"
           >
             非公開のまま戻る
           </Button>

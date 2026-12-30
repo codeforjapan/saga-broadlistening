@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { PublicReportPage } from "@/features/interview-report/server/components/public-report-page";
+import { ReportDetailPage } from "@/features/interview-report/server/components/report-detail-page";
 import { getPublicReportById } from "@/features/interview-report/server/loaders/get-public-report-by-id";
+import { resolveReportSubject } from "@/features/interview-report/shared/utils/public-report-display";
 import { env } from "@/lib/env";
 import { routes } from "@/lib/routes";
 
-interface PublicReportRouteProps {
+interface ReportDetailRouteProps {
   params: Promise<{
     reportId: string;
   }>;
   searchParams: Promise<{
-    from?: string | string[];
     quote?: string | string[];
     mid?: string | string[];
   }>;
@@ -17,25 +17,20 @@ interface PublicReportRouteProps {
 
 export async function generateMetadata({
   params,
-}: PublicReportRouteProps): Promise<Metadata> {
+}: ReportDetailRouteProps): Promise<Metadata> {
   const { reportId } = await params;
+  // 本人が開いたときも公開中の声だけを使い、非公開の声の文をタイトルや OGP に出さない
   const data = await getPublicReportById(reportId);
 
   if (!data) {
-    return { title: "インタビューレポート" };
+    return { title: "声のまとめ" };
   }
 
-  const billName = data.bill.bill_content?.title || data.bill.name || "法案";
-  const stanceText =
-    data.stance === "for"
-      ? "期待"
-      : data.stance === "against"
-        ? "懸念"
-        : "意見";
+  // 抽象テーマ型には施策がないため、テーマ名で代替する
+  const billName = resolveReportSubject(data.bill, data.origin).name;
 
-  const ogTitle =
-    data.summary || `${stanceText} - ${billName} インタビューレポート`;
-  const ogDescription = `${billName}に対するインタビューレポート`;
+  const ogTitle = data.summary || `${billName} 声のまとめ`;
+  const ogDescription = `${billName}に寄せられた声のまとめ`;
   const shareImageUrl = new URL(
     `/api/og/report?id=${reportId}`,
     env.webUrl
@@ -67,20 +62,18 @@ export async function generateMetadata({
   };
 }
 
-export default async function PublicReportRoute({
+export default async function ReportDetailRoute({
   params,
   searchParams,
-}: PublicReportRouteProps) {
+}: ReportDetailRouteProps) {
   const { reportId } = await params;
-  const { from, quote, mid } = await searchParams;
+  const { quote, mid } = await searchParams;
   // 同一キーが複数指定されると配列になり得るため、先頭の値に正規化する。
-  const fromValue = Array.isArray(from) ? from[0] : from;
   const quoteValue = Array.isArray(quote) ? quote[0] : quote;
   const midValue = Array.isArray(mid) ? mid[0] : mid;
   return (
-    <PublicReportPage
+    <ReportDetailPage
       reportId={reportId}
-      from={fromValue === "opinions" ? "opinions" : undefined}
       highlightQuote={quoteValue}
       highlightMessageId={midValue}
     />

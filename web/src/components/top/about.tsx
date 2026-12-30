@@ -1,6 +1,36 @@
-import Image from "next/image";
-import { EXTERNAL_LINKS } from "@/config/external-links";
-import { LinkButton } from "./link-button";
+import { SITE_NAME } from "@mirai-gikai/branding/site";
+import type { ReactNode } from "react";
+import { BarHeading } from "@/components/bar-heading";
+import { ChikatServiceLogo } from "@/components/chikat-logo";
+import { cn } from "@/lib/utils";
+
+/** みてみて・きかせての紹介。ロゴ、小見出し、本文の順に縦に積む */
+function ServiceIntro({
+  variant,
+  heading,
+  children,
+}: {
+  variant: "mitemite" | "kikasete";
+  heading: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="my-2 flex flex-col gap-2">
+      <ChikatServiceLogo variant={variant} className="h-[42px] self-start" />
+      <h3 className="text-xl font-bold leading-normal text-primary-accent">
+        {/* 見出しごと囲むと書体まで変わるので、文字だけを緑にする */}
+        <span
+          className={cn(
+            variant === "kikasete" && "theme-interview text-primary-accent"
+          )}
+        >
+          {heading}
+        </span>
+      </h3>
+      <p>{children}</p>
+    </div>
+  );
+}
 
 export function About() {
   return (
@@ -8,45 +38,32 @@ export function About() {
       <div className="flex flex-col gap-4">
         {/* ヘッダー */}
         <div className="flex flex-col gap-4">
-          <h2>
-            <Image
-              src="/icons/about-typography.svg"
-              alt="About"
-              width={143}
-              height={36}
-              priority
-            />
+          <h2 className="text-3xl font-bold leading-normal">
+            {SITE_NAME}について
           </h2>
-          <p className="text-sm font-bold text-primary-accent">
-            本システムについて
-          </p>
+          <BarHeading as="p">知るきっかけと、話すきっかけを。</BarHeading>
         </div>
 
         {/* コンテンツ */}
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h3 className="text-2xl font-bold leading-[43.2px]">
-              市議会での議論を
-              <br />
-              できる限りわかりやすく
-            </h3>
-            <p className="text-[15px] leading-[28px] text-black">
-              佐賀市公聴システム（仮）は、地域で今どんな政策や法案が検討されているか、わかりやすく伝える公聴プラットフォームです。市民の意見を届けることを目指して、継続的にアップデートしていきます。
-            </p>
-          </div>
-
-          {/* もっと詳しく知るボタン */}
-          <LinkButton
-            href={EXTERNAL_LINKS.ABOUT_NOTE}
-            icon={{
-              src: "/icons/note-icon.png",
-              alt: "note",
-              width: 25,
-              height: 25,
-            }}
-          >
-            本システムについて
-          </LinkButton>
+        <div className="flex flex-col gap-4 text-base leading-[28px]">
+          <p>
+            {SITE_NAME}
+            （チカット）は、佐賀市の取組をできるだけわかりやすく伝え、みなさんの日ごろの実感や考えを気軽に聞かせてもらうための、新しい広聴のしくみです。
+          </p>
+          <ServiceIntro variant="mitemite" heading="市の取組を知る。">
+            市の今の取組を短くわかりやすく紹介。気になることや分からないことは、AIに質問してその場で確かめることもできます。
+          </ServiceIntro>
+          <ServiceIntro variant="kikasete" heading="意見を伝える。">
+            AIが聞き役となって、あなたの経験や考えを少しずつ整理します。
+          </ServiceIntro>
+          <p>見るだけでも、話すだけでもかまいません。</p>
+          <p>
+            寄せられた声は、単に数を比べるのではなく、その背景にある理由や期待、困りごと、アイデアなどを論点として整理し、市政を考える材料にします。整理した結果は、みなさんにもわかりやすくお返ししていきます。
+          </p>
+          <p>
+            {SITE_NAME}
+            は、みなさんに使っていただきながら、より参加しやすいしくみへと育てていきます。
+          </p>
         </div>
       </div>
     </div>

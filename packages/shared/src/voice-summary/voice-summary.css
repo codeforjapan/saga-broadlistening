@@ -1,0 +1,205 @@
+/*
+ * みんなの声 まとめ（Markdown）の表示。
+ * web の公開画面と admin のプレビューで同じ見た目にするため、ここに1つだけ持つ。
+ * 色は branding のトークンだけを使う。緑はテーマの役割（--decor など）で指定するので、
+ * 表示する要素には .theme-interview を付けること。
+ *
+ *   #            → 問い
+ *   ##           → 緑の見出し
+ *   # の直後の ## ＋ - → 緑の枠で囲む（主な論点）
+ *   ### ＋ 段落   → 分野ごとの声。次の ### との間に線を引く
+ *   ### ＋ >      → 特に多かった声
+ *   ### ＋ -      → アイデアの分類
+ *   -            → 緑の点の箇条書き
+ *   1.           → 番号を緑の丸で表示
+ *   >            → 緑の枠（白地）
+ *   **太字**      → 太字
+ */
+.voice-summary-content {
+  color: var(--color-base-ink);
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+.voice-summary-content > * + * {
+  margin-top: 1rem;
+}
+
+.voice-summary-content h1 {
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  /* 問いは、文節の切れ目で行の長さをそろえて折り返す（未対応のブラウザでは通常の折り返し） */
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.voice-summary-content h2 {
+  margin-top: 2.5rem;
+  color: var(--primary-accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.voice-summary-content h2 + * {
+  margin-top: 0.875rem;
+}
+
+/* アイデアの分類 */
+.voice-summary-content h3 {
+  margin-top: 1.5rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.voice-summary-content h3 + * {
+  margin-top: 0.625rem;
+}
+
+/* 分野ごとの声・特に多かった声 */
+.voice-summary-content h3:has(+ p),
+.voice-summary-content h3:has(+ blockquote) {
+  margin-top: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.voice-summary-content h2 + h3:has(+ p) {
+  margin-top: 1.625rem;
+}
+
+.voice-summary-content h3 + p {
+  margin-top: 0.125rem;
+}
+
+.voice-summary-content h3 + p:has(+ h3) {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* 主な論点。問いのすぐ後の「## ＋ 箇条書き」だけを、見出しと箇条書きで1つの枠にする */
+.voice-summary-content h1 + h2:has(+ ul) {
+  margin-top: 1.25rem;
+  padding: 1.125rem 1.125rem 0;
+  border: 2px solid var(--decor);
+  border-bottom: 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+}
+
+.voice-summary-content h1 + h2 + ul {
+  margin-top: 0;
+  padding: 0.625rem 1.125rem 1.375rem 2.5rem;
+  border: 2px solid var(--decor);
+  border-top: 0;
+  border-radius: 0 0 0.875rem 0.875rem;
+}
+
+.voice-summary-content ul {
+  list-style: disc;
+  padding-left: 1.375rem;
+}
+
+.voice-summary-content ul > li::marker {
+  color: var(--decor);
+}
+
+.voice-summary-content ol {
+  list-style: none;
+  padding-left: 0;
+  counter-reset: voice-summary-item;
+}
+
+.voice-summary-content ol > li {
+  position: relative;
+  padding-left: 2rem;
+  counter-increment: voice-summary-item;
+}
+
+.voice-summary-content ol > li::before {
+  content: counter(voice-summary-item);
+  position: absolute;
+  left: 0;
+  top: 0.25em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--color-base-white);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.voice-summary-content li + li {
+  margin-top: 0.5rem;
+}
+
+.voice-summary-content strong {
+  font-weight: 700;
+}
+
+.voice-summary-content blockquote {
+  padding: 0.875rem 1.125rem;
+  border: 2px solid var(--decor);
+  border-radius: 0.75rem;
+  background: var(--color-base-white);
+}
+
+.voice-summary-content blockquote > * + * {
+  margin-top: 0.25rem;
+}
+
+@media (min-width: 700px) {
+  .voice-summary-content h1 {
+    font-size: 1.5rem;
+  }
+
+  .voice-summary-content h2 {
+    margin-top: 3rem;
+    font-size: 1.375rem;
+  }
+
+  /* h3 を除かないと、下の h3 の余白を上書きしてスマホより狭くなる */
+  .voice-summary-content h2 + :not(h3) {
+    margin-top: 1rem;
+  }
+
+  .voice-summary-content h3 {
+    font-size: 1.125rem;
+  }
+
+  .voice-summary-content h3:has(+ p),
+  .voice-summary-content h3:has(+ blockquote) {
+    margin-top: 0.875rem;
+  }
+
+  .voice-summary-content h2 + h3:has(+ p) {
+    margin-top: 1.875rem;
+  }
+
+  .voice-summary-content h3 + p:has(+ h3) {
+    padding-bottom: 0.875rem;
+  }
+
+  .voice-summary-content h1 + h2:has(+ ul) {
+    padding: 1.25rem 1.5rem 0;
+    font-size: 1.25rem;
+  }
+
+  .voice-summary-content h1 + h2 + ul {
+    margin-top: 0;
+    padding: 0.625rem 1.5rem 1.5rem 2.875rem;
+    font-size: 1rem;
+  }
+
+  .voice-summary-content blockquote {
+    padding: 1rem 1.375rem;
+    font-size: 1rem;
+  }
+}

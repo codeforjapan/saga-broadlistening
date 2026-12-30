@@ -49,7 +49,12 @@ export function parseAssistantMessageContent(
   } catch {
     // JSON でない場合は原文を使う
   }
-  return { text: content, quickReplies: null, nextStage: null, hasReport: false };
+  return {
+    text: content,
+    quickReplies: null,
+    nextStage: null,
+    hasReport: false,
+  };
 }
 
 /** assistant メッセージが要約フェーズのレポート提示ターンかどうか。 */

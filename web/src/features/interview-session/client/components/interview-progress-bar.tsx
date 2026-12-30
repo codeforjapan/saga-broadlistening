@@ -1,42 +1,36 @@
 "use client";
 
+import { ChikatServiceLogo } from "@/components/chikat-logo";
 import { Progress } from "@/components/ui/progress";
-import { InterviewTimer } from "./interview-timer";
+import type { InterviewStageLabel } from "../../shared/utils/calc-interview-progress";
+
+/** はじまりから見せるバーの長さ（%）。0% でも、始まったことが分かるよう少しだけ進めておく（#337） */
+const MIN_BAR_PERCENTAGE = 4;
 
 interface InterviewProgressBarProps {
   percentage: number;
-  currentTopic: string | null;
-  remainingMinutes?: number | null;
+  stageLabel: InterviewStageLabel;
 }
 
+/**
+ * きかせてのロゴと進捗バー。段階の名前は画面には出さず、ロゴの代替テキストで伝える（#337）。
+ * 残り時間や残りの問数は出さない（#273）
+ */
 export function InterviewProgressBar({
   percentage,
-  currentTopic,
-  remainingMinutes,
+  stageLabel,
 }: InterviewProgressBarProps) {
   return (
-    <div className="rounded-[18px] bg-white">
-      {(currentTopic || remainingMinutes != null) && (
-        <div className="mb-3 flex items-center gap-2">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            {currentTopic && (
-              <div className="inline-flex max-w-full rounded-lg bg-mirai-light-gradient px-4 py-0.5">
-                <p className="min-w-0 truncate text-sm font-bold leading-[1.8] text-mirai-text">
-                  {currentTopic}
-                </p>
-              </div>
-            )}
-          </div>
-          {remainingMinutes != null && (
-            <div className="ml-auto shrink-0">
-              <InterviewTimer remainingMinutes={remainingMinutes} />
-            </div>
-          )}
-        </div>
-      )}
+    <div>
+      <ChikatServiceLogo
+        variant="kikasete"
+        note={stageLabel}
+        className="mb-2 h-6 md:mb-2.5 md:h-7"
+      />
       <Progress
-        value={percentage}
-        className="h-[7px] rounded-full bg-mirai-progress-track [&>[data-slot=progress-indicator]]:bg-primary"
+        value={Math.max(MIN_BAR_PERCENTAGE, percentage)}
+        aria-label="進み具合"
+        className="h-1.5 rounded-full bg-border md:h-[7px] [&>[data-slot=progress-indicator]]:bg-decor"
       />
     </div>
   );

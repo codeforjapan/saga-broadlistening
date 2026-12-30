@@ -1,86 +1,144 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useMemo } from "react";
+import { Search, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { OpinionCard } from "../../shared/components/opinion-card";
-import type { PublicOpinion } from "../../shared/types";
+import { Input } from "@/components/ui/input";
+import { ShowAllDisclosure } from "@/components/ui/show-all-disclosure";
+import { cn } from "@/lib/utils";
 import {
-  filterOpinions,
-  type TopicFilterChip,
-  topicFilterOptions,
-} from "../../shared/utils/filter-topics";
-import { useFilteredPagination } from "../hooks/use-filtered-pagination";
-import { TopicFilterChips } from "./topic-filter-chips";
+  OpinionCard,
+  type OpinionCardData,
+} from "../../shared/components/opinion-card";
+import { filterOpinions } from "../../shared/utils/opinion-search";
 
-/** 最初に表示する意見件数と、「もっと見る」で1回に追加する件数。 */
-const INITIAL_VISIBLE = 20;
-const LOAD_STEP = 20;
+/** はじめから見せる意見の件数。残りはボタンで開く */
+const INITIAL_OPINION_COUNT = 5;
 
 interface TopicOpinionListProps {
-  opinions: PublicOpinion[];
-  /** レポートリンクの表示判定に使う、議案の公開レポート件数。 */
-  publicReportCount: number;
-  /** 相対日時の基準時刻（ms）。サーバー側で固定し、ハイドレーションずれを防ぐ。 */
-  nowMs: number;
+  opinions: OpinionCardData[];
 }
 
-export function TopicOpinionList({
-  opinions,
-  publicReportCount,
-  nowMs,
-}: TopicOpinionListProps) {
-  const now = new Date(nowMs);
-  const { filter, visible, remaining, selectFilter, loadMore } =
-    useFilteredPagination(opinions, filterOpinions, INITIAL_VISIBLE, LOAD_STEP);
+/** トピックに含まれる意見の一覧と、言葉での絞り込み */
+export function TopicOpinionList({ opinions }: TopicOpinionListProps) {
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  // 各フィルタchipに該当意見数を表示する
-  const counts = useMemo(() => {
-    const result: Partial<Record<TopicFilterChip, number>> = {};
-    for (const { value } of topicFilterOptions) {
-      result[value] = filterOpinions(opinions, value).length;
-    }
-    return result;
-  }, [opinions]);
+  const applyText = (value: string) => {
+    setText(value);
+    setQuery(value.trim());
+  };
+
+  const clear = () => {
+    applyText("");
+    // 押したボタンは消えるので、続けて入力できるように入力欄へ戻す
+    inputRef.current?.focus();
+  };
+
+  const matched = filterOpinions(opinions, query);
+  const restOpinions = opinions.slice(INITIAL_OPINION_COUNT);
 
   return (
-    <div className="flex flex-col gap-4">
-      <TopicFilterChips
-        activeFilter={filter}
-        onSelect={selectFilter}
-        counts={counts}
-      />
-
-      <div className="flex flex-col gap-4">
-        {visible.length > 0 ? (
-          visible.map((opinion) => (
-            <OpinionCard
-              key={opinion.id}
-              opinion={opinion}
-              publicReportCount={publicReportCount}
-              now={now}
-            />
-          ))
-        ) : (
-          <p className="py-8 text-center text-mirai-text-muted">
-            該当する意見はありません
-          </p>
+    <>
+      <search className="relative mt-5.5 block">
+        <Search
+          className="pointer-events-none absolute top-3.5 left-4 size-5 text-primary-accent"
+          aria-hidden="true"
+        />
+        <Input
+          ref={inputRef}
+          type="search"
+          enterKeyHint="search"
+          aria-label="意見を言葉で絞り込む"
+          placeholder="言葉で絞り込む（例：子育て）"
+          value={text}
+          onChange={(event) => {
+            // かな漢字変換の途中の文字では絞り込まない（確定したときに onCompositionEnd で絞り込む）
+            if ((event.nativeEvent as InputEvent).isComposing) {
+              setText(event.target.value);
+            } else {
+              applyText(event.target.value);
+            }
+          }}
+          onCompositionEnd={(event) => applyText(event.currentTarget.value)}
+          className="h-12 rounded-[12px] border-[1.5px] border-decor pr-12 pl-11 shadow-none md:text-base [&::-webkit-search-cancel-button]:hidden"
+        />
+        {text && (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-label="絞り込みを消す"
+            onClick={clear}
+            className="absolute top-0.5 right-0.5 size-11 text-muted-foreground"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </Button>
         )}
-      </div>
+      </search>
 
-      {remaining > 0 && (
-        <div className="flex justify-center">
+      {/* ふりがなが中身を置き換えると、件数を書き換えられなくなるので外す */}
+      <p
+        role="status"
+        data-no-ruby
+        className={cn("text-sm font-bold", query && "mt-5.5")}
+      >
+        {query &&
+          (matched.length > 0
+            ? `「${query}」を含む意見 ${matched.length.toLocaleString("ja-JP")}件`
+            : `「${query}」を含む意見はありません`)}
+      </p>
+
+      {query ? (
+        matched.length > 0 ? (
+          <OpinionCards opinions={matched} query={query} className="mt-3" />
+        ) : (
           <Button
             type="button"
             variant="outline"
-            onClick={loadMore}
-            className="h-auto w-full gap-2.5 rounded-[100px] border-mirai-text bg-white px-6 py-3 text-[15px] font-medium text-mirai-text hover:bg-mirai-surface-gray"
+            onClick={clear}
+            className="mt-4 h-12 w-full border-2 border-decor text-[15px] text-primary-accent"
           >
-            あと {remaining} 件の意見を見る
-            <ChevronDown className="size-[15px] shrink-0" />
+            絞り込みを消す
           </Button>
-        </div>
+        )
+      ) : (
+        <>
+          <OpinionCards
+            opinions={opinions.slice(0, INITIAL_OPINION_COUNT)}
+            className="mt-4"
+          />
+          {restOpinions.length > 0 && (
+            <ShowAllDisclosure
+              openLabel={`すべて見る（${opinions.length.toLocaleString("ja-JP")}件）`}
+              closeLabel="閉じる"
+            >
+              <OpinionCards opinions={restOpinions} className="mt-3" />
+            </ShowAllDisclosure>
+          )}
+        </>
       )}
-    </div>
+    </>
+  );
+}
+
+function OpinionCards({
+  opinions,
+  query = "",
+  className,
+}: {
+  opinions: OpinionCardData[];
+  query?: string;
+  className: string;
+}) {
+  return (
+    <ul className={cn("flex flex-col gap-3", className)}>
+      {opinions.map((opinion) => (
+        // ふりがなが中身を置き換えたあとに React が書き換えると壊れるので、言葉ごとに作り直す
+        <li key={`${opinion.id}:${query}`} tabIndex={-1}>
+          <OpinionCard opinion={opinion} query={query} />
+        </li>
+      ))}
+    </ul>
   );
 }

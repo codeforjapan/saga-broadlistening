@@ -1,5 +1,6 @@
+import { OG_COLORS } from "@mirai-gikai/branding/brand-meta";
 import type { ReactElement, ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getReportOgData } from "@/features/interview-report/server/loaders/get-report-og-data";
 import { GET } from "./route";
 
@@ -8,13 +9,22 @@ type StyledElementProps = {
   style?: Record<string, unknown>;
 };
 
-const mocks = vi.hoisted(() => ({
-  getReportOgData: vi.fn(),
-  imageResponse: vi.fn(
-    (element: ReactElement, _init: ConstructorParameters<typeof Response>[1]) =>
-      new Response(JSON.stringify(element), { status: 200 })
-  ),
-}));
+const mocks = vi.hoisted(() => {
+  // ImageResponse は new で呼ばれるため、アロー関数ではなく関数宣言で実装する
+  function FakeImageResponse(
+    element: ReactElement,
+    init: ConstructorParameters<typeof Response>[1]
+  ) {
+    return new Response(JSON.stringify(element), {
+      status: 200,
+      headers: init?.headers,
+    });
+  }
+  return {
+    getReportOgData: vi.fn(),
+    imageResponse: vi.fn(FakeImageResponse),
+  };
+});
 
 vi.mock(
   "@/features/interview-report/server/loaders/get-report-og-data",
@@ -38,7 +48,7 @@ function findBillNameElement(
   const element = node as ReactElement<StyledElementProps>;
   if (
     element.props.children === text &&
-    element.props.style?.color === "#0f8472"
+    element.props.style?.color === OG_COLORS.accent
   ) {
     return element;
   }
@@ -56,23 +66,27 @@ function findBillNameElement(
 }
 
 describe("GET /api/og/report", () => {
+  beforeEach(() => {
+    // フォントの取得を失敗させ、外部に接続せず既定のフォントで描く
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("", { status: 500 }))
+    );
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
 
-  it("長い法案名をロゴ領域に重ならない幅で描画する", async () => {
+  it("長い施策名をロゴ領域に重ならない幅で描画する", async () => {
     const billName =
-      "ロケットの打上げルールを見直して、日本の宇宙産業を強化するための法案";
+      "ロケットの打上げルールを見直して、日本の宇宙産業を強化するための施策";
     vi.mocked(getReportOgData).mockResolvedValue({
       summary:
         "試験打上げまで許可対象を広げるなら、手続きはシンプルにしてほしい",
       billName,
     });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(new Response("", { status: 500 }))
-    );
 
     await GET(new Request("http://localhost/api/og/report?id=report-1"));
 
@@ -86,5 +100,19 @@ describe("GET /api/og/report", () => {
       overflow: "hidden",
       wordBreak: "break-all",
     });
+  });
+
+  it("非公開にした意見の画像が残らないよう、キャッシュさせない", async () => {
+    vi.mocked(getReportOgData).mockResolvedValue({
+      summary: "公開中の意見の要約",
+      billName: "若者支援",
+    });
+
+    const response = await GET(
+      new Request("http://localhost/api/og/report?id=report-1")
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 });

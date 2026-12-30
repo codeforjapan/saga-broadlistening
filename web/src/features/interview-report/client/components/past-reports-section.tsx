@@ -1,4 +1,3 @@
-import { getInterviewReportCompleteLink } from "@/features/interview-config/shared/utils/interview-links";
 import type { ReportCardData } from "../../shared/components/report-card";
 import { ReportCard } from "../../shared/components/report-card";
 
@@ -14,18 +13,16 @@ export function PastReportsSection({ reports }: PastReportsSectionProps) {
   return (
     <div className="flex flex-col gap-4 w-full max-w-[370px]">
       <h2 className="text-[15px] font-bold leading-[28px] text-black">
-        過去のレポート
+        自分の回答
       </h2>
-      <div className="flex flex-col gap-4">
+      {/* 非公開の声もあるので、ふりがなの外部サービスに送らない */}
+      <div data-no-ruby className="flex flex-col gap-4">
         {reports.map((report) => (
           <div
             key={report.id}
             className="border border-black rounded-lg overflow-hidden"
           >
-            <ReportCard
-              report={report}
-              href={getInterviewReportCompleteLink(report.id)}
-            />
+            <ReportCard report={report} />
           </div>
         ))}
       </div>

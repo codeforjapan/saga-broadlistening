@@ -1,6 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import {
+  LOGIN_NEXT_PARAM,
+  safeNextPath,
+} from "@/features/auth/shared/utils/safe-next-path";
 import { checkAdminPermission } from "@/lib/auth/permissions";
+import { routes } from "@/lib/routes";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
@@ -11,6 +16,10 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/api/mcp" || pathname.startsWith("/api/mcp/")) {
     return NextResponse.next();
   }
+  // OAuth の保護リソースのメタデータ（RFC 9728）は、MCP クライアントが未認証で読む
+  if (pathname.startsWith("/.well-known/oauth-protected-resource")) {
+    return NextResponse.next();
+  }
   // /api/tests/* も同様に、共有シークレットヘッダーで独自認証する
   // （requireSecretHeader）ため、Supabaseセッションを要求するmiddlewareをバイパスする。
   if (pathname.startsWith("/api/tests/")) {
@@ -19,17 +28,15 @@ export async function middleware(request: NextRequest) {
 
   const { supabaseResponse, user } = await updateSession(request);
 
-  // OAuth コールバックはそのまま通す（Route Handler で処理する）
-  if (request.nextUrl.pathname === "/api/auth/callback") {
-    return supabaseResponse;
-  }
-
   // ログインページへのアクセスで、既にログイン済みの場合
   if (request.nextUrl.pathname === "/login") {
     if (user && checkAdminPermission(user)) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/bills";
-      return NextResponse.redirect(url);
+      const next = safeNextPath(
+        request.nextUrl.searchParams.get(LOGIN_NEXT_PARAM)
+      );
+      return NextResponse.redirect(
+        new URL(next ?? routes.bills(), request.url)
+      );
     }
     // ログインページは常にアクセス可能
     return supabaseResponse;
@@ -37,9 +44,15 @@ export async function middleware(request: NextRequest) {
 
   // 保護されたルートへのアクセス
   // 未認証の場合
+  // ログイン後に元のページ（OAuth の同意画面など）へ戻れるよう、戻り先を next に載せる
   if (!user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    const next = safeNextPath(
+      `${request.nextUrl.pathname}${request.nextUrl.search}`
+    );
+    if (next) url.searchParams.set(LOGIN_NEXT_PARAM, next);
     return NextResponse.redirect(url);
   }
 

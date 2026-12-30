@@ -6,6 +6,9 @@ import { coverageConfigDefaults } from "vitest/config";
  */
 export const coverageExclude = [
   ...coverageConfigDefaults.exclude,
+  // vitest 4 は既定の除外が空になったため、テストファイルを明示的に除外する
+  "**/*.test.{ts,tsx}",
+  "**/*.d.ts",
   // shadcn/ui 自動生成ファイル
   "src/components/ui/**",
   // Next.js ルーティングの薄いラッパー

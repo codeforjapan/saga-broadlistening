@@ -1,128 +1,82 @@
 import "server-only";
 
+import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBillById } from "@/features/bills/server/loaders/get-bill-by-id";
-import { getBillDetailLink } from "@/features/interview-config/shared/utils/interview-links";
-import { PublicStatusSection } from "@/features/interview-report/client/components/public-status-section";
-import { getInterviewReportById } from "@/features/interview-report/server/loaders/get-interview-report-by-id";
-import { getInterviewMessages } from "@/features/interview-session/server/loaders/get-interview-messages";
-import { getAuthenticatedUser } from "@/features/interview-session/server/utils/verify-session-ownership";
-import { ExpertRegistrationSection } from "../../client/components/expert-registration-section";
-import { ReportContent } from "../../shared/components/report-content";
-import { isExpertRegistrationTargetRole } from "../../shared/utils/expert-registration-validation";
-import { parseOpinions } from "../../shared/utils/format-utils";
-import { countCharacters } from "../../shared/utils/report-utils";
-import { getExpertRegistrationStatus } from "../loaders/get-expert-registration-status";
+import { HomeTextLink } from "@/components/home-text-link";
+import { Button } from "@/components/ui/button";
+import { PublicSettingToggle } from "@/features/interview-report/client/components/public-setting-toggle";
+import { routes } from "@/lib/routes";
+import { updatePublicSetting } from "../actions/update-public-setting";
+import { getOwnReportById } from "../loaders/get-own-report-by-id";
 
 interface ReportCompletePageProps {
   reportId: string;
 }
 
+/** 送信完了（#341）。お礼を伝え、公開設定の切り替えと次の行き先を出す */
 export async function ReportCompletePage({
   reportId,
 }: ReportCompletePageProps) {
-  // レポートIDから全ての情報を取得
   // 完了ページなので、所有者のみが閲覧できるように制限する
-  const report = await getInterviewReportById(reportId, { onlyOwner: true });
+  const report = await getOwnReportById(reportId);
 
   if (!report) {
     notFound();
   }
 
-  const billId = report.bill_id;
-
-  const isExpertRole = isExpertRegistrationTargetRole(report.role);
-  const authResult = await getAuthenticatedUser();
-
-  // 法案・メッセージ・有識者登録状況を並列取得
-  const [bill, messages, isExpertRegistered] = await Promise.all([
-    getBillById(billId),
-    getInterviewMessages(report.interview_session_id),
-    isExpertRole && authResult.authenticated
-      ? getExpertRegistrationStatus(authResult.userId)
-      : Promise.resolve(false),
-  ]);
-
-  if (!bill) {
-    notFound();
-  }
-
-  const opinions = parseOpinions(report.opinions);
-  const characterCount = countCharacters(messages);
-  const billName = bill.bill_content?.title || bill.name;
-
   return (
-    <div className="min-h-dvh bg-mirai-surface">
-      {/* ヘッダーセクション */}
-      <div className="bg-white rounded-b-[32px] px-4 pt-30 md:pt-16 pb-8">
-        <div className="flex flex-col items-center gap-4">
-          {/* 完了イラスト */}
-          <Image
-            src="/illustrations/interview-complete.svg"
-            alt="完了"
-            width={236}
-            height={152}
-          />
+    // 本文の地（main の薄青グレー）が下に見えないよう、main と同じ高さまで白くする
+    <div className="theme-interview flex min-h-[inherit] flex-col items-center bg-background px-4 pt-28 pb-12 text-center md:pt-13">
+      <Image
+        src="/illustrations/chikat-check.png"
+        alt=""
+        width={240}
+        height={154}
+        priority
+        className="h-auto w-45 md:w-60"
+      />
 
-          {/* 完了メッセージ */}
-          <h1 className="text-2xl font-bold text-center text-gray-800 leading-relaxed">
-            提出が完了しました！
-            <br />
-            ご協力ありがとうございました
-          </h1>
+      <h1 className="mt-6 text-[22px] font-bold leading-normal md:mt-8.5 md:text-[28px]">
+        あなたの声が届きました！
+      </h1>
+      <p className="mt-3 text-[15px] font-bold leading-[1.75] md:mt-4 md:text-lg md:leading-[1.75]">
+        ちかっと話してくれて、
+        <br />
+        ありがとうございます。
+      </p>
+      <p className="mt-2.5 text-[13px] leading-[1.85] md:mt-4 md:text-[15px] md:leading-[1.8]">
+        何気ない日々の気づきも、これからの
+        <br />
+        佐賀市を考える大切なヒントになります。
+      </p>
+      <div className="mt-5 h-px w-55 bg-decor md:mt-5.5 md:w-80" />
+      <p className="mt-6 text-[13px] leading-[1.85] md:mt-7.5 md:text-[15px] md:leading-[1.8]">
+        集まったみんなの声も、
+        <br />
+        このサイトで紹介していきます。
+      </p>
 
-          {/* 活用メッセージ */}
-          <p className="text-sm text-gray-800">
-            いただいた声は政策検討に最大限活用します
-          </p>
-        </div>
+      <div className="mt-5 rounded-2xl border border-border px-4 md:mt-6">
+        <PublicSettingToggle
+          initialIsPublic={report.is_public_by_user}
+          chatLogPublic={report.chatLogPublic}
+          save={updatePublicSetting.bind(null, report.interview_session_id)}
+        />
       </div>
 
-      {/* インタビューレポートセクション */}
-      <div className="px-4 py-8">
-        <div className="flex flex-col gap-9">
-          {/* セクションタイトルと公開ステータス */}
-          <div className="flex flex-col items-center gap-4">
-            <h2 className="text-2xl font-bold text-black">
-              インタビューレポート
-            </h2>
-            <Link
-              href={getBillDetailLink(billId) as Route}
-              className="text-sm text-black underline"
-            >
-              {billName}
-            </Link>
-            <PublicStatusSection
-              sessionId={report.interview_session_id}
-              initialIsPublic={report.is_public_by_user}
-            />
-          </div>
-
-          {/* レポート本体（共通コンポーネント） */}
-          <ReportContent
-            reportId={reportId}
-            billId={billId}
-            from="complete"
-            summary={report.summary}
-            stance={report.stance}
-            role={report.role}
-            roleTitle={report.role_title}
-            sessionStartedAt={report.session_started_at}
-            characterCount={characterCount}
-            messages={messages}
-            roleDescription={report.role_description}
-            opinions={opinions}
-          >
-            {/* 有識者リスト登録バナー */}
-            {isExpertRole && !isExpertRegistered && (
-              <ExpertRegistrationSection />
-            )}
-          </ReportContent>
-        </div>
-      </div>
+      <Button
+        asChild
+        className="mt-9 w-full bg-decor text-base text-foreground md:mt-10 md:max-w-96"
+      >
+        <Link href={routes.publicReport(reportId) as Route}>
+          自分の声を見てみる
+          <ArrowRight aria-hidden="true" />
+        </Link>
+      </Button>
+      <HomeTextLink className="mt-1.5 md:mt-2.5 md:text-base" />
     </div>
   );
 }

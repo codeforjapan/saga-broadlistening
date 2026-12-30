@@ -1,13 +1,13 @@
 import "server-only";
 
-import { generateObject, type LanguageModel } from "ai";
-import { DEFAULT_INTERVIEW_CHAT_MODEL } from "@/lib/ai/models";
-import { moderationResultSchema } from "@mirai-gikai/shared/moderation/schemas";
+import { getAiModel } from "@mirai-gikai/shared/ai/registry";
 import { buildModerationPrompt } from "@mirai-gikai/shared/moderation/build-prompt";
+import { moderationResultSchema } from "@mirai-gikai/shared/moderation/schemas";
 import {
   determineModerationStatus,
   type ModerationStatus,
 } from "@mirai-gikai/shared/moderation/status";
+import { generateObject, type LanguageModel } from "ai";
 
 /** テスト時にモック注入するための外部依存 */
 export type ModerationDeps = {
@@ -15,6 +15,7 @@ export type ModerationDeps = {
 };
 
 type ModerationInput = {
+  finalText: string | null;
   summary: string | null;
   opinions: Array<{ title: string; content: string }> | null;
   roleDescription: string | null;
@@ -34,13 +35,13 @@ export async function evaluateModerationScore(
   input: ModerationInput,
   deps?: ModerationDeps
 ): Promise<ModerationOutput> {
-  const prompt = buildModerationPrompt(input);
-  const model = deps?.model ?? DEFAULT_INTERVIEW_CHAT_MODEL;
+  const { system, user } = buildModerationPrompt(input);
 
   const { object } = await generateObject({
-    model,
+    ...getAiModel("moderation", deps?.model),
     schema: moderationResultSchema,
-    prompt,
+    system,
+    messages: [{ role: "user", content: user }],
   });
 
   const status = determineModerationStatus(object.score);
