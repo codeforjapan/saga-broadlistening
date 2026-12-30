@@ -1,38 +1,67 @@
 import type { InterviewParticipationView } from "../types/interview-participation-view";
 
-/** きかせてボックスの「はじめる」の出し方 */
+/** きかせてカードのボタンの出し方 */
 export type KikaseteStart =
+  /** 募集中。「はじめる」 */
   | { kind: "link"; href: string }
   /** 外部アプリからだけ回答できるテーマを、アプリ外から見ている（#145 の案内に差し替える） */
   | {
       kind: "guide";
       participation: Extract<InterviewParticipationView, { kind: "guide" }>;
     }
-  /** 募集が終わった。結果（みんなの声のまとめ）への導線を出す */
-  | { kind: "result"; href: string }
-  /** 募集が終わり、まとめはまだ公開されていない。押せるものは出さない */
-  | { kind: "closed" };
+  /** 受付終了・まとめの公開前。押せない「ご意見の受付は終了しました」 */
+  | { kind: "closed" }
+  /** 受付終了・まとめの公開後。受付終了の注記と「みんなの声を見る」 */
+  | { kind: "result"; href: string };
+
+/** きかせてカードの「あなたの声を見る」の出し方 */
+export type KikaseteYourVoice =
+  /** 回答済み */
+  | { kind: "link"; href: string }
+  /** 募集中・未回答。回答すると見られることが分かるよう、押せない文字で出す */
+  | { kind: "disabled" }
+  /** 受付終了・未回答 */
+  | { kind: "hidden" };
+
+export interface KikaseteDisplay {
+  start: KikaseteStart;
+  yourVoice: KikaseteYourVoice;
+}
 
 /**
- * 「はじめる」の出し方を決める。
- * 募集中でなければ結果への導線（まとめの公開前は何も出さない）、参加条件を満たさなければアプリからの回答方法の案内、
- * それ以外は遷移先へのリンクにする。
+ * きかせてカードの出し方を、募集の状態（募集中・受付終了・まとめの公開後）と回答の有無から決める（#322）。
+ * 募集中にまとめを公開していても、募集中として扱う。
  * 終わったテーマの結果はアプリ外からも読めるので、参加条件の案内は募集中のときだけ出す。
  */
-export function resolveKikaseteStart(params: {
+export function resolveKikaseteDisplay({
+  isOpen,
+  startHref,
+  summaryHref,
+  yourReportHref,
+  participation,
+}: {
   isOpen: boolean;
   startHref: string;
-  /** 募集終了後の遷移先。まとめの公開前は null */
-  resultHref: string | null;
+  /** みんなの声 まとめのページ。まとめの公開前は null */
+  summaryHref: string | null;
+  /** 「あなたの声のまとめ」のページ。回答していなければ null */
+  yourReportHref: string | null;
   participation: InterviewParticipationView;
-}): KikaseteStart {
-  if (!params.isOpen) {
-    return params.resultHref
-      ? { kind: "result", href: params.resultHref }
-      : { kind: "closed" };
+}): KikaseteDisplay {
+  const yourVoice: KikaseteYourVoice = yourReportHref
+    ? { kind: "link", href: yourReportHref }
+    : { kind: isOpen ? "disabled" : "hidden" };
+
+  if (!isOpen) {
+    return {
+      start: summaryHref
+        ? { kind: "result", href: summaryHref }
+        : { kind: "closed" },
+      yourVoice,
+    };
   }
-  if (params.participation.kind === "guide") {
-    return { kind: "guide", participation: params.participation };
+  if (participation.kind === "guide") {
+    return { start: { kind: "guide", participation }, yourVoice };
   }
-  return { kind: "link", href: params.startHref };
+  return { start: { kind: "link", href: startHref }, yourVoice };
 }

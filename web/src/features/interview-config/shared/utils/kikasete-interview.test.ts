@@ -21,6 +21,7 @@ const youthTheme: KikaseteThemeSource = {
 describe("toKikaseteInterview", () => {
   it("テーマからきかせてボックスの表示用データを作る", () => {
     expect(toKikaseteInterview(youthTheme)).toEqual({
+      id: "config-youth",
       slug: "wakamono-shien",
       prompt: "若者支援について、あなたの経験や考えを聞かせてください",
       durationLabel: "約10分",
@@ -48,14 +49,14 @@ describe("toKikaseteInterview", () => {
     ).toBeNull();
   });
 
-  it("募集が終わったテーマは、問いかけを終了の案内にする", () => {
-    const interview = toKikaseteInterview({
-      ...youthTheme,
-      name: "子育て支援について",
-      status: "closed",
-    });
+  it("募集が終わったテーマは、問いかけを変えず、所要時間だけを出さない", () => {
+    const interview = toKikaseteInterview({ ...youthTheme, status: "closed" });
     expect(interview.isOpen).toBe(false);
-    expect(interview.prompt).toBe("子育て支援についての意見募集は終了しました");
+    expect(interview.prompt).toBe(
+      "若者支援について、あなたの経験や考えを聞かせてください"
+    );
+    expect(interview.durationLabel).toBeNull();
+    expect(interview.participantLabel).toBe("64人が参加");
   });
 
   it("公開中のまとめがあるかを、まとめの版の状態から判定する", () => {

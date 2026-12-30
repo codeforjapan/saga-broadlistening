@@ -11,8 +11,9 @@ import { findPublishedVoiceSummary } from "../repositories/voice-summary-reposit
 export type PublishedVoiceSummary = {
   /** 本文の HTML（8記法のタグだけ。描画は .voice-summary-content） */
   html: string;
-  /** 親ページ・きかせてページのプレビューに出す問いと冒頭の段落 */
+  /** 本文の先頭の問い（共有の文に使う） */
   question: string | null;
+  /** 冒頭の段落（ページの説明に使う） */
   lead: string | null;
   sourceTopicCount: number;
   sourceOpinionCount: number;

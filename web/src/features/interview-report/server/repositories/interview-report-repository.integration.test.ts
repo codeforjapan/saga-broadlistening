@@ -15,8 +15,8 @@ import {
 } from "@test-utils/utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  findLatestUserReportId,
   findUserReportsByInterviewConfigId,
-  hasUserReportForInterviewConfig,
   updateReportPublicSetting,
 } from "./interview-report-repository";
 
@@ -221,16 +221,23 @@ describe("利用者がその意見募集に送った意見の統合テスト", (
     );
   });
 
-  it("その意見募集に回答していれば true を返す", async () => {
+  it("その意見募集に送った最新の意見のIDを、非公開でも返す", async () => {
     const config = await createConfig();
-    await answer(config.id, testUser.id);
+    const newer = await answer(config.id, testUser.id, {
+      created_at: "2026-11-19T01:25:00.000Z",
+      is_public_by_user: false,
+    });
+    await answer(config.id, testUser.id, {
+      created_at: "2026-11-12T09:40:00.000Z",
+      is_public_by_user: true,
+    });
 
-    await expect(
-      hasUserReportForInterviewConfig(config.id, testUser.id)
-    ).resolves.toBe(true);
+    await expect(findLatestUserReportId(config.id, testUser.id)).resolves.toBe(
+      newer.id
+    );
   });
 
-  it("別の意見募集にだけ回答していれば false を返す", async () => {
+  it("別の意見募集にだけ回答していれば null を返す", async () => {
     const [config, otherConfig] = await Promise.all([
       createConfig(),
       createConfig(),
@@ -238,25 +245,25 @@ describe("利用者がその意見募集に送った意見の統合テスト", (
     await answer(otherConfig.id, testUser.id);
 
     await expect(
-      hasUserReportForInterviewConfig(config.id, testUser.id)
-    ).resolves.toBe(false);
+      findLatestUserReportId(config.id, testUser.id)
+    ).resolves.toBeNull();
   });
 
-  it("同じ意見募集でも、ほかの利用者の回答だけなら false を返す", async () => {
+  it("同じ意見募集でも、ほかの利用者の回答だけなら null を返す", async () => {
     const config = await createConfig();
     await answer(config.id, otherUser.id);
 
     await expect(
-      hasUserReportForInterviewConfig(config.id, testUser.id)
-    ).resolves.toBe(false);
+      findLatestUserReportId(config.id, testUser.id)
+    ).resolves.toBeNull();
   });
 
-  it("セッションがあっても意見がなければ false を返す", async () => {
+  it("セッションがあっても意見がなければ null を返す", async () => {
     const config = await createConfig();
     await createTestSession(config.id, testUser.id);
 
     await expect(
-      hasUserReportForInterviewConfig(config.id, testUser.id)
-    ).resolves.toBe(false);
+      findLatestUserReportId(config.id, testUser.id)
+    ).resolves.toBeNull();
   });
 });
