@@ -35,7 +35,12 @@ export function LoginForm() {
     },
   });
 
-  const urlError = searchParams.get("error");
+  // 権限のないユーザーは middleware が ?error=unauthorized をつけてここへ送る
+  const errorMessage =
+    error ||
+    (searchParams.get("error") === "unauthorized"
+      ? "管理者権限がありません"
+      : null);
 
   const handleSubmit = (values: LoginFormData) => {
     login(values);
@@ -84,15 +89,10 @@ export function LoginForm() {
           )}
         />
 
-        {(error || urlError) && (
+        {errorMessage && (
           <div className="flex items-center space-x-2 p-3 text-sm text-system-warning bg-yellow-400/20 border border-yellow-400 rounded-md">
             <AlertCircle className="h-4 w-4" />
-            <span>
-              {error ||
-                (urlError === "unauthorized"
-                  ? "管理者権限がありません"
-                  : "認証エラーが発生しました")}
-            </span>
+            <span>{errorMessage}</span>
           </div>
         )}
 
