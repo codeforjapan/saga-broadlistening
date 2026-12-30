@@ -9,6 +9,7 @@ import {
   createTestSession,
   createTestTag,
   linkPolicyToInterviewConfig,
+  type TestInterviewConfigOverrides,
 } from "@test-utils/utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { selectPrimaryThemeForPolicy } from "@/features/bills/shared/utils/policy-hierarchy";
@@ -271,27 +272,27 @@ describe("施策から意見募集を1件に決める関数の統合テスト", 
     cleanups.length = 0;
   });
 
-  /** 渡した順（古い順）にテーマをつないだ施策を作る */
+  /** 渡した順にテーマを作ってつないだ施策を作る（created_at を省くと、あとのテーマほど新しい） */
   async function createPolicyWithThemes(
-    ...statuses: Array<"draft" | "open" | "closed">
+    first: TestInterviewConfigOverrides,
+    ...rest: TestInterviewConfigOverrides[]
   ) {
-    const [firstStatus, ...restStatuses] = statuses;
     const { policy, config, cleanup } = await createTestPolicyWithConfig({
-      config: { status: firstStatus },
+      config: first,
     });
     cleanups.push(cleanup);
-    const themeIds = [config.id];
-    for (const status of restStatuses) {
-      const rest = await createTestInterviewConfig({ status });
-      cleanups.push(() => cleanupTestInterviewConfig(rest.id));
-      await linkPolicyToInterviewConfig(policy.id, rest.id);
-      themeIds.push(rest.id);
+    const themes = [config];
+    for (const overrides of rest) {
+      const theme = await createTestInterviewConfig(overrides);
+      cleanups.push(() => cleanupTestInterviewConfig(theme.id));
+      await linkPolicyToInterviewConfig(policy.id, theme.id);
+      themes.push(theme);
     }
-    return { policyId: policy.id, themeIds };
+    return { policyId: policy.id, themes };
   }
 
   it("結果用: 下書きのテーマしかない施策では null を返す", async () => {
-    const { policyId } = await createPolicyWithThemes("draft");
+    const { policyId } = await createPolicyWithThemes({ status: "draft" });
 
     const { data, error } =
       await findResultsInterviewConfigByPolicyId(policyId);
@@ -301,36 +302,36 @@ describe("施策から意見募集を1件に決める関数の統合テスト", 
   });
 
   it("結果用: 下書きのほうが新しくても、終了したテーマを返す", async () => {
-    const { policyId, themeIds } = await createPolicyWithThemes(
-      "closed",
-      "draft"
+    const { policyId, themes } = await createPolicyWithThemes(
+      { status: "closed" },
+      { status: "draft" }
     );
 
     const { data } = await findResultsInterviewConfigByPolicyId(policyId);
 
-    expect(data?.id).toBe(themeIds[0]);
+    expect(data?.id).toBe(themes[0]?.id);
   });
 
   it("結果用: 終了したテーマのほうが新しくても、募集中のテーマを返す", async () => {
-    const { policyId, themeIds } = await createPolicyWithThemes(
-      "open",
-      "closed"
+    const { policyId, themes } = await createPolicyWithThemes(
+      { status: "open" },
+      { status: "closed" }
     );
 
     const { data } = await findResultsInterviewConfigByPolicyId(policyId);
 
-    expect(data?.id).toBe(themeIds[0]);
+    expect(data?.id).toBe(themes[0]?.id);
   });
 
   it("プレビュー用: 下書きも返す", async () => {
-    const { policyId, themeIds } = await createPolicyWithThemes(
-      "closed",
-      "draft"
+    const { policyId, themes } = await createPolicyWithThemes(
+      { status: "closed" },
+      { status: "draft" }
     );
 
     const { data } = await findPrimaryInterviewConfigByPolicyId(policyId);
 
-    expect(data?.id).toBe(themeIds[1]);
+    expect(data?.id).toBe(themes[1]?.id);
   });
 
   it.each([
@@ -338,31 +339,22 @@ describe("施策から意見募集を1件に決める関数の統合テスト", 
     "closed",
   ] as const)("%s のテーマが複数あるときは、つないだ順によらず、TOP と同じく作成日時の新しいテーマを返す", async (status) => {
     // 新しいテーマを先に、古いテーマをあとからつなぐ
-    const {
-      policy,
-      config: newer,
-      cleanup,
-    } = await createTestPolicyWithConfig({
-      config: { status, created_at: "2026-02-01T00:00:00Z" },
-    });
-    cleanups.push(cleanup);
-    const older = await createTestInterviewConfig({
-      status,
-      created_at: "2026-01-01T00:00:00Z",
-    });
-    cleanups.push(() => cleanupTestInterviewConfig(older.id));
-    await linkPolicyToInterviewConfig(policy.id, older.id);
+    const { policyId, themes } = await createPolicyWithThemes(
+      { status, created_at: "2026-02-01T00:00:00Z" },
+      { status, created_at: "2026-01-01T00:00:00Z" }
+    );
+    const newerId = themes[0]?.id;
 
     const [open, results, primary] = await Promise.all([
-      findOpenInterviewConfigByPolicyId(policy.id),
-      findResultsInterviewConfigByPolicyId(policy.id),
-      findPrimaryInterviewConfigByPolicyId(policy.id),
+      findOpenInterviewConfigByPolicyId(policyId),
+      findResultsInterviewConfigByPolicyId(policyId),
+      findPrimaryInterviewConfigByPolicyId(policyId),
     ]);
 
-    expect(selectPrimaryThemeForPolicy([older, newer])?.id).toBe(newer.id);
-    expect(results.data?.id).toBe(newer.id);
-    expect(primary.data?.id).toBe(newer.id);
-    expect(open.data?.id).toBe(status === "open" ? newer.id : undefined);
+    expect(selectPrimaryThemeForPolicy(themes)?.id).toBe(newerId);
+    expect(results.data?.id).toBe(newerId);
+    expect(primary.data?.id).toBe(newerId);
+    expect(open.data?.id).toBe(status === "open" ? newerId : undefined);
   });
 });
 
