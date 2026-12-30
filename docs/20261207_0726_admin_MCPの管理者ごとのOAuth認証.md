@@ -55,7 +55,7 @@ Supabase Auth の `GET /user` は OAuth のアクセストークンも受け付�
   - `/oauth/consent` の同意画面と、許可・拒否の Server Action。
   - `verifyMcpToken` の置き換え、`withMcpAuth` に `resourceMetadataPath` を渡す。
   - middleware: `/.well-known/*` を素通し、未ログインでログインに送るとき `next` をつける。
-  - ログイン: `next`（同じオリジンの相対パスだけ）に戻す。パスワード・Google・ログイン済みでログイン画面に来た場合のすべて。
+  - ログイン: `next`（同じオリジンの相対パスだけ）に戻す。パスワードでのログインと、ログイン済みでログイン画面に来た場合の両方。
 - 環境変数のドキュメント: `ADMIN_MCP_TOKEN` / `ADMIN_MCP_ACTOR_ID` を削除し、`ADMIN_MCP_OAUTH_ALLOWED_REDIRECT_ORIGINS` を追加。本番の Supabase 設定手順を追記。
 
 ## 本番で必要な設定

@@ -34,8 +34,7 @@ gh api repos/codeforjapan/saga-broadlistening/environments/staging/secrets --jq 
 | Secret名 | 用途 |
 |---|---|
 | `AWS_CDK_DEPLOY_ROLE_ARN` | CDK deploy/diff・worker ECR pushのOIDC認証（`MiraiGikaiGitHubActionsDeployRole-stg`） |
-| `SUPABASE_ACCESS_TOKEN` / `SUPABASE_PROJECT_REF` / `SUPABASE_DB_PASSWORD` | `supabase link` / `db push` |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` / `ADMIN_AUTH_CALLBACK_URL` | `supabase config push`（Google OAuth設定） |
+| `SUPABASE_ACCESS_TOKEN` / `SUPABASE_PROJECT_REF` / `SUPABASE_DB_PASSWORD` | `supabase link` / `db push` / `config push` |
 | `WEB_VERCEL_DEPLOY_HOOK_URL` / `ADMIN_VERCEL_DEPLOY_HOOK_URL` | DB migrate完了後にVercelデプロイを起動するDeploy Hook |
 
 ## 2. Vercel環境変数の設定（`saga-kocho-admin`の`Preview`環境）

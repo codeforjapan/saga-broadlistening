@@ -3,9 +3,6 @@ import { routes } from "@/lib/routes";
 /** ログイン後の戻り先をクエリで受け取るときのパラメータ名 */
 export const LOGIN_NEXT_PARAM = "next";
 
-/** Google ログインのあいだ戻り先を預けておく Cookie の名前 */
-export const LOGIN_NEXT_COOKIE = "admin_login_next";
-
 /**
  * ログイン後の戻り先として使ってよい値なら返し、だめなら null を返す。
  * 外部サイトへ飛ばされないよう、同じオリジンの相対パス（"/" で始まり "//" や "/\" で始まらない）だけを許す。
