@@ -80,8 +80,12 @@ export async function createTestUser(
   return { id: data.user.id, email, password };
 }
 
-/** テストユーザーを削除 */
+/**
+ * テストユーザーと、そのAI利用記録を削除する。
+ * `chat_usage_events` は auth.users への外部キーを持たず、ユーザーを消しても残る。
+ */
 export async function cleanupTestUser(userId: string): Promise<void> {
+  await adminClient.from("chat_usage_events").delete().eq("user_id", userId);
   const { error } = await adminClient.auth.admin.deleteUser(userId);
   if (error) {
     console.warn(`ユーザー ${userId} の削除失敗: ${error.message}`);
