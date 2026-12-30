@@ -7,6 +7,7 @@ import {
   getPublicReportsByBillIdPaginated,
   PAGE_SIZE,
 } from "./get-all-public-reports-by-bill-id";
+import { getOwnReportById } from "./get-own-report-by-id";
 import { getPublicReportById } from "./get-public-report-by-id";
 import { getPublicReportsByBillId } from "./get-public-reports-by-bill-id";
 import { getReportOgData } from "./get-report-og-data";
@@ -18,6 +19,14 @@ import {
   createPublicReports,
   type PublicReportLoaderContext,
 } from "./public-report-loader.integration-test-utils";
+
+async function setThemeStatus(configId: string, status: "draft" | "closed") {
+  await adminClient
+    .from("interview_configs")
+    .update({ status })
+    .eq("id", configId)
+    .throwOnError();
+}
 
 describe("公開レポート loader 統合テスト", () => {
   let context: PublicReportLoaderContext | null = null;
@@ -106,6 +115,30 @@ describe("公開レポート loader 統合テスト", () => {
 
     await expect(getPublicReportById(target.report.id)).resolves.toBeNull();
     await expect(getReportOgData(target.report.id)).resolves.toBeNull();
+  });
+
+  it("下書きに戻したテーマの意見は、本人にだけ返す", async () => {
+    context = await createPublicReportLoaderContext();
+    const { user, configId } = context;
+    const target = await createPublicReport(context);
+    await createPublicReports(context, MIN_PUBLIC_OPINIONS_FOR_DISPLAY);
+    await setThemeStatus(configId, "draft");
+
+    await expect(getPublicReportById(target.report.id)).resolves.toBeNull();
+    await expect(getReportOgData(target.report.id)).resolves.toBeNull();
+    const own = await getOwnReportById(target.report.id, async () => user.id);
+    expect(own?.id).toBe(target.report.id);
+  });
+
+  it("募集が終わったテーマの意見は、終わったあとも返す", async () => {
+    context = await createPublicReportLoaderContext();
+    const target = await createPublicReport(context);
+    await createPublicReports(context, MIN_PUBLIC_OPINIONS_FOR_DISPLAY);
+    await setThemeStatus(context.configId, "closed");
+
+    const report = await getPublicReportById(target.report.id);
+    expect(report?.id).toBe(target.report.id);
+    await expect(getReportOgData(target.report.id)).resolves.not.toBeNull();
   });
 
   it("公開条件を満たさないレポートIDでは loader が null を返す（404扱い）", async () => {

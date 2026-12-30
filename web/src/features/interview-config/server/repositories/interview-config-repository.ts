@@ -14,14 +14,11 @@ type InterviewConfigStatus =
 /**
  * 施策に紐づく意見募集を1件だけ引く。
  *
- * 並び順は紐づけ行（policies_interview_configs）の created_at 降順、
- * 同値なら interview_config_id 降順。
+ * 並び順は意見募集の作成日時の降順、同値なら ID の降順。TOP・親施策ページの
+ * selectPrimaryThemeForPolicy と同じ順にして、どの画面でも同じテーマを選ぶ。
  *
- * 埋め込み先（interview_configs）のカラムでは親行を並べ替えられない
- * （PostgREST の `referencedTable` 付き order は to-one 埋め込みでは
- *   実質無効）ため、親テーブル側のカラムだけで順序を決めている。
- * 一括投入で created_at が同値になっても id でタイブレークするので、
- * 「最初の1件」が実行ごとに入れ替わることはない。
+ * 親行を並べ替えるので `interview_configs(created_at)` と書く
+ * （`referencedTable` は埋め込みの中を並べ替える指定で、親行の順は変わらない）。
  */
 async function findNewestInterviewConfigByPolicyId(
   policyId: string,
@@ -38,7 +35,7 @@ async function findNewestInterviewConfigByPolicyId(
   }
 
   const { data, error } = await query
-    .order("created_at", { ascending: false })
+    .order("interview_configs(created_at)", { ascending: false })
     .order("interview_config_id", { ascending: false })
     .limit(1)
     .maybeSingle();

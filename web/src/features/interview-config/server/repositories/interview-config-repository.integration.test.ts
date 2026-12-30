@@ -11,9 +11,11 @@ import {
   linkPolicyToInterviewConfig,
 } from "@test-utils/utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { selectPrimaryThemeForPolicy } from "@/features/bills/shared/utils/policy-hierarchy";
 import {
   findClosedInterviewConfigsWithPublishedSummary,
   findInterviewConfigWithPoliciesById,
+  findOpenInterviewConfigByPolicyId,
   findOpenInterviewConfigs,
   findOpenInterviewConfigWithPoliciesBySlug,
   findPrimaryInterviewConfigByPolicyId,
@@ -329,6 +331,38 @@ describe("施策から意見募集を1件に決める関数の統合テスト", 
     const { data } = await findPrimaryInterviewConfigByPolicyId(policyId);
 
     expect(data?.id).toBe(themeIds[1]);
+  });
+
+  it.each([
+    "open",
+    "closed",
+  ] as const)("%s のテーマが複数あるときは、つないだ順によらず、TOP と同じく作成日時の新しいテーマを返す", async (status) => {
+    // 新しいテーマを先に、古いテーマをあとからつなぐ
+    const {
+      policy,
+      config: newer,
+      cleanup,
+    } = await createTestPolicyWithConfig({
+      config: { status, created_at: "2026-02-01T00:00:00Z" },
+    });
+    cleanups.push(cleanup);
+    const older = await createTestInterviewConfig({
+      status,
+      created_at: "2026-01-01T00:00:00Z",
+    });
+    cleanups.push(() => cleanupTestInterviewConfig(older.id));
+    await linkPolicyToInterviewConfig(policy.id, older.id);
+
+    const [open, results, primary] = await Promise.all([
+      findOpenInterviewConfigByPolicyId(policy.id),
+      findResultsInterviewConfigByPolicyId(policy.id),
+      findPrimaryInterviewConfigByPolicyId(policy.id),
+    ]);
+
+    expect(selectPrimaryThemeForPolicy([older, newer])?.id).toBe(newer.id);
+    expect(results.data?.id).toBe(newer.id);
+    expect(primary.data?.id).toBe(newer.id);
+    expect(open.data?.id).toBe(status === "open" ? newer.id : undefined);
   });
 });
 

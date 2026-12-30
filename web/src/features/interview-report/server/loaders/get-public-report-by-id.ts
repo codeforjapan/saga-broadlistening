@@ -30,7 +30,7 @@ export type PublicReportData = InterviewReport & {
 
 /**
  * 公開意見をIDから取得（認証不要）
- * 公開条件: review_status = 'published'
+ * 公開条件: review_status = 'published' で、テーマが下書き（draft）でないこと
  * React cache()でリクエスト内のDB呼び出しを重複排除
  */
 export const getPublicReportById = cache(

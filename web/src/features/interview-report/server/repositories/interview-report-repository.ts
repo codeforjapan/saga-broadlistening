@@ -128,7 +128,7 @@ export { countPublicOpinionsByInterviewConfigId } from "@mirai-gikai/shared/repo
 
 /**
  * 公開意見をIDから取得（認証不要）
- * 公開条件: review_status = 'published'
+ * 公開条件: review_status = 'published' で、テーマが下書き（draft）でないこと
  */
 export async function findPublicReportWithSessionById(reportId: string) {
   const supabase = createAdminClient();
@@ -146,6 +146,11 @@ export async function findPublicReportWithSessionById(reportId: string) {
       return null;
     }
     throw new Error(`Failed to fetch public opinion: ${error.message}`);
+  }
+
+  // 下書きに戻したテーマの意見は、意見一覧やオープンデータと同じく表に出さない
+  if (data.interview_sessions?.interview_configs?.status === "draft") {
+    return null;
   }
 
   return data;
