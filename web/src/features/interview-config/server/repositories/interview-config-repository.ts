@@ -3,6 +3,9 @@ import "server-only";
 import { createAdminClient, type Database } from "@mirai-gikai/supabase";
 import type { KikaseteThemeSource } from "../../shared/utils/kikasete-interview";
 
+type InterviewConfigStatus =
+  Database["public"]["Enums"]["interview_config_status_enum"];
+
 // Epic #54 で interview_configs.bill_id が廃止され、施策との紐づけは
 // policies_interview_configs（多対多）経由になった。
 // 1施策に複数の意見募集がある場合、既存 UI は最初の1件のみを使う
@@ -22,7 +25,7 @@ import type { KikaseteThemeSource } from "../../shared/utils/kikasete-interview"
  */
 async function findNewestInterviewConfigByPolicyId(
   policyId: string,
-  status?: "open"
+  status?: InterviewConfigStatus
 ) {
   const supabase = createAdminClient();
   let query = supabase
@@ -52,29 +55,38 @@ export async function findOpenInterviewConfigByPolicyId(policyId: string) {
 }
 
 /**
- * policy_idから最新の意見募集を1件取得（ステータス問わず）
- */
-export async function findLatestInterviewConfigByPolicyId(policyId: string) {
-  return findNewestInterviewConfigByPolicyId(policyId);
-}
-
-/**
  * 施策に対応する意見募集を1件に決める（複数テーマがある場合の解決ルール）。
+ * 募集中（open）を優先し、なければ fallbackStatus の最新を返す（省略時はステータスを問わない）。
  *
- * 募集中（open）を優先し、なければ最新のものを返す。
- * 「募集が終わっても結果は見せる」画面（意見一覧・トピック分析）はこれを使う。
- * 参加導線だけは `findOpenInterviewConfigByPolicyId` を直接使い、
- * 終了したテーマへ誘導しないようにしている。
- *
- * どちらを使う場合でも、選ばれるテーマは上の並び順で一致する。
+ * どの関数から引いても、選ばれるテーマは findNewestInterviewConfigByPolicyId の並び順で一致する。
  */
-export async function findPrimaryInterviewConfigByPolicyId(policyId: string) {
+async function findOpenOrNewestInterviewConfigByPolicyId(
+  policyId: string,
+  fallbackStatus?: InterviewConfigStatus
+) {
   const open = await findOpenInterviewConfigByPolicyId(policyId);
   if (open.error || open.data) {
     return open;
   }
 
-  return findLatestInterviewConfigByPolicyId(policyId);
+  return findNewestInterviewConfigByPolicyId(policyId, fallbackStatus);
+}
+
+/**
+ * 職員が見るプレビュー用に、施策の意見募集を1件引く。下書き（draft）も返すので、
+ * 公開する画面では findOpenInterviewConfigByPolicyId か
+ * findResultsInterviewConfigByPolicyId を使う。
+ */
+export async function findPrimaryInterviewConfigByPolicyId(policyId: string) {
+  return findOpenOrNewestInterviewConfigByPolicyId(policyId);
+}
+
+/**
+ * 施策の結果（意見一覧・トピック分析）を見せる意見募集を1件引く。
+ * 募集が終わっても結果は見せるが、下書き（draft）のテーマは表に出さない。
+ */
+export async function findResultsInterviewConfigByPolicyId(policyId: string) {
+  return findOpenOrNewestInterviewConfigByPolicyId(policyId, "closed");
 }
 
 /** 公開判定と施策コンテキストの解決に必要な紐付けを含めて引くための select 句 */
@@ -89,7 +101,7 @@ export type InterviewConfigWithPoliciesResult = Awaited<
 /** slug から意見募集を、紐づく施策つきで1件取得する（対象ステータスは呼び出し側が決める）。 */
 function findInterviewConfigWithPoliciesBySlug(
   slug: string,
-  statuses: Database["public"]["Enums"]["interview_config_status_enum"][]
+  statuses: InterviewConfigStatus[]
 ) {
   const supabase = createAdminClient();
   return supabase
@@ -112,8 +124,7 @@ export async function findOpenInterviewConfigWithPoliciesBySlug(slug: string) {
  * slug から結果表示用の意見募集を、紐づく施策つきで1件取得（下書きを除く）。
  *
  * 「募集が終わっても結果は見せる」画面（トピック分析）で使う。
- * 施策経由で findPrimaryInterviewConfigByPolicyId がステータスを問わないのと同じ方針だが、
- * 下書き（draft）のテーマは表に出さない。
+ * 対象のステータスは、施策から引く findResultsInterviewConfigByPolicyId と同じ。
  */
 export async function findResultsInterviewConfigWithPoliciesBySlug(
   slug: string

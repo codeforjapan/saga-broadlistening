@@ -96,6 +96,20 @@ export async function archiveVoiceSummary(id: string): Promise<boolean> {
   return data.length > 0;
 }
 
+/** テーマの公開中の版を非公開（archived）にする。公開中の版がなければ何もしない */
+export async function archivePublishedVoiceSummaryByConfigId(
+  interviewConfigId: string
+): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("theme_voice_summaries")
+    .update({ status: "archived" })
+    .eq("interview_config_id", interviewConfigId)
+    .eq("status", "published");
+  if (error) {
+    throw new Error(`Failed to archive voice summary: ${error.message}`);
+  }
+}
+
 /** テーマの公開中のトピック分析の版ID（なければ null） */
 export async function findPublishedAnalysisVersionId(
   interviewConfigId: string

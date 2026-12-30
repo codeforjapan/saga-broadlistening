@@ -16,6 +16,8 @@ import {
   findInterviewConfigWithPoliciesById,
   findOpenInterviewConfigs,
   findOpenInterviewConfigWithPoliciesBySlug,
+  findPrimaryInterviewConfigByPolicyId,
+  findResultsInterviewConfigByPolicyId,
   findResultsInterviewConfigWithPoliciesBySlug,
 } from "./interview-config-repository";
 
@@ -256,6 +258,77 @@ describe("findOpenInterviewConfigWithPoliciesBySlug 統合テスト", () => {
     );
 
     expect(data).toBeNull();
+  });
+});
+
+describe("施策から意見募集を1件に決める関数の統合テスト", () => {
+  const cleanups: Array<() => Promise<void>> = [];
+
+  afterEach(async () => {
+    await cleanupAll(...cleanups.map((cleanup) => cleanup()));
+    cleanups.length = 0;
+  });
+
+  /** 渡した順（古い順）にテーマをつないだ施策を作る */
+  async function createPolicyWithThemes(
+    ...statuses: Array<"draft" | "open" | "closed">
+  ) {
+    const [firstStatus, ...restStatuses] = statuses;
+    const { policy, config, cleanup } = await createTestPolicyWithConfig({
+      config: { status: firstStatus },
+    });
+    cleanups.push(cleanup);
+    const themeIds = [config.id];
+    for (const status of restStatuses) {
+      const rest = await createTestInterviewConfig({ status });
+      cleanups.push(() => cleanupTestInterviewConfig(rest.id));
+      await linkPolicyToInterviewConfig(policy.id, rest.id);
+      themeIds.push(rest.id);
+    }
+    return { policyId: policy.id, themeIds };
+  }
+
+  it("結果用: 下書きのテーマしかない施策では null を返す", async () => {
+    const { policyId } = await createPolicyWithThemes("draft");
+
+    const { data, error } =
+      await findResultsInterviewConfigByPolicyId(policyId);
+
+    expect(error).toBeNull();
+    expect(data).toBeNull();
+  });
+
+  it("結果用: 下書きのほうが新しくても、終了したテーマを返す", async () => {
+    const { policyId, themeIds } = await createPolicyWithThemes(
+      "closed",
+      "draft"
+    );
+
+    const { data } = await findResultsInterviewConfigByPolicyId(policyId);
+
+    expect(data?.id).toBe(themeIds[0]);
+  });
+
+  it("結果用: 終了したテーマのほうが新しくても、募集中のテーマを返す", async () => {
+    const { policyId, themeIds } = await createPolicyWithThemes(
+      "open",
+      "closed"
+    );
+
+    const { data } = await findResultsInterviewConfigByPolicyId(policyId);
+
+    expect(data?.id).toBe(themeIds[0]);
+  });
+
+  it("プレビュー用: 下書きも返す", async () => {
+    const { policyId, themeIds } = await createPolicyWithThemes(
+      "closed",
+      "draft"
+    );
+
+    const { data } = await findPrimaryInterviewConfigByPolicyId(policyId);
+
+    expect(data?.id).toBe(themeIds[1]);
   });
 });
 
