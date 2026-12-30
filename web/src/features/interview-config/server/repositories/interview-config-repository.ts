@@ -266,7 +266,7 @@ export async function findInterviewParticipationRulesByIds(
 
 /**
  * きかせてボックスに出すテーマの列（参加人数は完了セッションの埋め込み集計）。
- * まとめの版は、募集終了後の「結果を見る」の遷移先を決めるために取る。
+ * まとめの版は、受付が終わったあとに「みんなの声を見る」を出すかを決めるために取る。
  */
 const KIKASETE_THEME_SELECT = `
   id,

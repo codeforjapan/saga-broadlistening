@@ -1,12 +1,12 @@
 import "server-only";
 
-import { hasUserReport } from "@/features/interview-report/server/loaders/has-user-report";
+import { getLatestUserReportId } from "@/features/interview-report/server/loaders/get-latest-user-report-id";
+import { routes } from "@/lib/routes";
 import type { InterviewParticipationView } from "../../shared/types/interview-participation-view";
 import { themeInterviewTarget } from "../../shared/types/interview-target";
 import {
   getInterviewResultLink,
   getInterviewStartLink,
-  getThemeCardLink,
 } from "../../shared/utils/interview-links";
 import {
   isInterviewVisible,
@@ -15,8 +15,8 @@ import {
 import type { KikaseteInterview } from "../../shared/utils/kikasete-interview";
 import { toKikaseteInterview } from "../../shared/utils/kikasete-interview";
 import {
-  type KikaseteStart,
-  resolveKikaseteStart,
+  type KikaseteDisplay,
+  resolveKikaseteDisplay,
 } from "../../shared/utils/kikasete-start";
 import { findKikaseteThemeById } from "../repositories/interview-config-repository";
 import { getInterviewParticipationView } from "./get-interview-participation-view";
@@ -24,16 +24,13 @@ import { getInterviewParticipationView } from "./get-interview-participation-vie
 /** KikaseteBox にそのまま渡せる形 */
 export type KikaseteBoxData = Omit<
   KikaseteInterview,
-  "participationRule" | "isOpen" | "slug" | "hasPublishedSummary"
-> & {
-  /** 「インタビューについて・みんなの声」。募集終了後は「結果を見る」と重なるので出さない */
-  aboutHref: string | null;
-  start: KikaseteStart;
-};
+  "id" | "participationRule" | "isOpen" | "slug" | "hasPublishedSummary"
+> &
+  KikaseteDisplay;
 
 /**
- * きかせてボックスのリンクと「はじめる」の出し方を、利用者ごとの参加判定を含めて決める。
- * 参加判定（スーパーアプリ連携 #145）はリクエストごとに行うので、共有キャッシュの外で呼ぶ。
+ * きかせてボックスのボタンとリンクの出し方を、利用者ごとの参加判定と回答の有無を含めて決める。
+ * どちらもリクエストごとに調べるので、共有キャッシュの外で呼ぶ。
  */
 export async function getKikaseteBox(
   interview: KikaseteInterview,
@@ -42,20 +39,26 @@ export async function getKikaseteBox(
   box: KikaseteBoxData;
   participation: InterviewParticipationView;
 }> {
-  const { slug, isOpen, hasPublishedSummary, participationRule, ...display } =
-    interview;
-  const participation = await getInterviewParticipationView(
+  const {
+    id,
+    slug,
+    isOpen,
+    hasPublishedSummary,
     participationRule,
-    isPreview
-  );
+    ...content
+  } = interview;
+  const [participation, reportId] = await Promise.all([
+    getInterviewParticipationView(participationRule, isPreview),
+    getLatestUserReportId(id),
+  ]);
   return {
     box: {
-      ...display,
-      aboutHref: isOpen ? getThemeCardLink({ slug, isOpen }) : null,
-      start: resolveKikaseteStart({
+      ...content,
+      ...resolveKikaseteDisplay({
         isOpen,
         startHref: getInterviewStartLink(themeInterviewTarget(slug)),
-        resultHref: getInterviewResultLink({ slug, hasPublishedSummary }),
+        summaryHref: getInterviewResultLink({ slug, hasPublishedSummary }),
+        yourReportHref: reportId ? routes.publicReport(reportId) : null,
         participation,
       }),
     },
@@ -81,6 +84,6 @@ export async function getKikaseteBoxByConfigId(
     return null;
   }
   const interview = toKikaseteInterview(theme);
-  if (!interview.isOpen || (await hasUserReport(configId))) return null;
+  if (!interview.isOpen || (await getLatestUserReportId(configId))) return null;
   return (await getKikaseteBox(interview)).box;
 }

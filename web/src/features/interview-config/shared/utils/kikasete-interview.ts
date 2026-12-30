@@ -19,17 +19,15 @@ export type KikaseteThemeSource = InterviewParticipationRule & {
 
 /** きかせてボックスの表示用データ（利用者ごとの参加判定の前） */
 export type KikaseteInterview = {
+  id: string;
   slug: string;
-  /**
-   * 問いかけ（例: 「若者支援について、あなたの経験や考えを聞かせてください」）。
-   * 募集が終わったテーマでは終了の案内にする
-   */
+  /** 問いかけ（例: 「若者支援について、あなたの経験や考えを聞かせてください」） */
   prompt: string;
+  /** 所要時間。受付が終わったら出さない */
   durationLabel: string | null;
   participantLabel: string | null;
-  /** 募集中でなければ「はじめる」の代わりに「結果を見る」を出す */
   isOpen: boolean;
-  /** 公開中のみんなの声のまとめがあるか（「結果を見る」の遷移先を決める） */
+  /** 公開中のみんなの声のまとめがあるか（受付が終わったあと、まとめへ送るかを決める） */
   hasPublishedSummary: boolean;
   /** 参加条件（スーパーアプリ連携 #145）。判定は利用者ごとに行う */
   participationRule: InterviewParticipationRule & { name: string };
@@ -40,13 +38,13 @@ export function toKikaseteInterview(
   theme: KikaseteThemeSource
 ): KikaseteInterview {
   const isOpen = isOpenInterview(theme.status);
-  const subject = stripAbout(theme.name);
   return {
+    id: theme.id,
     slug: theme.slug,
-    prompt: isOpen
-      ? `${subject}について、あなたの経験や考えを聞かせてください`
-      : `${subject}についての意見募集は終了しました`,
-    durationLabel: formatEstimatedDuration(theme.estimated_duration),
+    prompt: `${stripAbout(theme.name)}について、あなたの経験や考えを聞かせてください`,
+    durationLabel: isOpen
+      ? formatEstimatedDuration(theme.estimated_duration)
+      : null,
     participantLabel: formatParticipantCount(
       theme.interview_sessions[0]?.count ?? 0
     ),

@@ -176,27 +176,27 @@ export async function findUserReportsByInterviewConfigId(
 }
 
 /**
- * 利用者がその意見募集に回答したことがあるか（件数だけ数え、行は取らない）
+ * 利用者がその意見募集に送った最新の意見のID（公開・非公開を問わない）。回答していなければ null
  */
-export async function hasUserReportForInterviewConfig(
+export async function findLatestUserReportId(
   interviewConfigId: string,
   userId: string
-): Promise<boolean> {
+): Promise<string | null> {
   const supabase = createAdminClient();
-  const { count, error } = await supabase
+  const { data, error } = await supabase
     .from("opinions")
-    .select("id, interview_sessions!inner(interview_config_id, user_id)", {
-      count: "exact",
-      head: true,
-    })
+    .select("id, interview_sessions!inner(interview_config_id, user_id)")
     .eq("interview_sessions.interview_config_id", interviewConfigId)
-    .eq("interview_sessions.user_id", userId);
+    .eq("interview_sessions.user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   if (error) {
-    throw new Error(`Failed to count user opinions: ${error.message}`);
+    throw new Error(`Failed to fetch latest user opinion: ${error.message}`);
   }
 
-  return (count ?? 0) > 0;
+  return data?.id ?? null;
 }
 
 /**

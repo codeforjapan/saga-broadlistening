@@ -54,6 +54,7 @@ describe("toThemeCardView", () => {
       title: "若い世代が、自分らしい未来を描けるまちへ",
       summary: "ふつうの説明",
       interview: {
+        id: "config-youth",
         slug: "wakamono-shien",
         prompt: "若者支援について、あなたの経験や考えを聞かせてください",
         durationLabel: "約10分",

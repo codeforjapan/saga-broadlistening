@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { resolveKikaseteStart } from "./kikasete-start";
+import { resolveKikaseteDisplay } from "./kikasete-start";
+
+const SUMMARY_HREF = "/interviews/youth/summary";
+
+const base = {
+  startHref: "/interviews/youth",
+  participation: { kind: "allowed" } as const,
+};
 
 const guide = {
   kind: "guide" as const,
@@ -7,53 +14,66 @@ const guide = {
   providers: [],
 };
 
-describe("resolveKikaseteStart", () => {
-  it("募集中で参加できればリンクにする", () => {
+describe("resolveKikaseteDisplay", () => {
+  it.each([
+    ["① 募集中・未回答", true, false, null, "link", "disabled"],
+    ["② 募集中・回答済み", true, false, "/report/r1", "link", "link"],
+    ["③ 受付終了・未回答", false, false, null, "closed", "hidden"],
+    ["④ 受付終了・回答済み", false, false, "/report/r1", "closed", "link"],
+    ["⑤ まとめ公開後・未回答", false, true, null, "result", "hidden"],
+    ["⑥ まとめ公開後・回答済み", false, true, "/report/r1", "result", "link"],
+    ["募集中でまとめ公開中は①扱い", true, true, null, "link", "disabled"],
+  ] as const)("%s", (_, isOpen, hasPublishedSummary, yourReportHref, start, yourVoice) => {
+    const display = resolveKikaseteDisplay({
+      ...base,
+      isOpen,
+      summaryHref: hasPublishedSummary ? SUMMARY_HREF : null,
+      yourReportHref,
+    });
+    expect(display.start.kind).toBe(start);
+    expect(display.yourVoice.kind).toBe(yourVoice);
+  });
+
+  it("「はじめる」は扉、「あなたの声を見る」は本人の声のページへ送る", () => {
     expect(
-      resolveKikaseteStart({
+      resolveKikaseteDisplay({
+        ...base,
         isOpen: true,
-        startHref: "/interviews/wakamono-shien",
-        resultHref: "/interviews/wakamono-shien/summary",
-        participation: { kind: "allowed" },
+        summaryHref: SUMMARY_HREF,
+        yourReportHref: "/report/r1",
       })
-    ).toEqual({ kind: "link", href: "/interviews/wakamono-shien" });
+    ).toEqual({
+      start: { kind: "link", href: "/interviews/youth" },
+      yourVoice: { kind: "link", href: "/report/r1" },
+    });
   });
 
-  it("参加条件を満たさなければアプリからの回答方法の案内にする", () => {
+  it("⑤⑥ はまとめへ送る", () => {
     expect(
-      resolveKikaseteStart({
-        isOpen: true,
-        startHref: "/interviews/wakamono-shien",
-        resultHref: "/interviews/wakamono-shien/summary",
-        participation: guide,
-      })
-    ).toEqual({ kind: "guide", participation: guide });
-  });
-
-  it("募集が終わっていれば、アプリ外から見ていても案内ではなく結果への導線にする", () => {
-    for (const participation of [{ kind: "allowed" as const }, guide]) {
-      expect(
-        resolveKikaseteStart({
-          isOpen: false,
-          startHref: "/interviews/wakamono-shien",
-          resultHref: "/interviews/wakamono-shien/summary",
-          participation,
-        })
-      ).toEqual({
-        kind: "result",
-        href: "/interviews/wakamono-shien/summary",
-      });
-    }
-  });
-
-  it("募集が終わっていてまとめが公開前なら、押せるものを出さない", () => {
-    expect(
-      resolveKikaseteStart({
+      resolveKikaseteDisplay({
+        ...base,
         isOpen: false,
-        startHref: "/interviews/wakamono-shien",
-        resultHref: null,
-        participation: { kind: "allowed" },
-      })
-    ).toEqual({ kind: "closed" });
+        summaryHref: SUMMARY_HREF,
+        yourReportHref: null,
+      }).start
+    ).toEqual({ kind: "result", href: SUMMARY_HREF });
+  });
+
+  it("参加条件を満たさなければ、募集中のときだけアプリからの回答方法の案内にする", () => {
+    const resolve = (isOpen: boolean, summaryHref: string | null) =>
+      resolveKikaseteDisplay({
+        ...base,
+        isOpen,
+        summaryHref,
+        yourReportHref: null,
+        participation: guide,
+      }).start;
+
+    expect(resolve(true, null)).toEqual({
+      kind: "guide",
+      participation: guide,
+    });
+    expect(resolve(false, SUMMARY_HREF).kind).toBe("result");
+    expect(resolve(false, null).kind).toBe("closed");
   });
 });
