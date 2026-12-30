@@ -115,7 +115,7 @@ export async function duplicateInterviewConfig(
 }
 
 /**
- * インタビュー設定を削除する（status を closed にして一覧・公開から外す）
+ * インタビュー設定を削除する（status を closed にして公開から外す。管理画面の一覧には「終了」として残る）
  */
 export async function deleteInterviewConfig(
   configId: string

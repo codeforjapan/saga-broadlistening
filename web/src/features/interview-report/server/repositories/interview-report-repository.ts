@@ -128,7 +128,9 @@ export { countPublicOpinionsByInterviewConfigId } from "@mirai-gikai/shared/repo
 
 /**
  * 公開意見をIDから取得（認証不要）
- * 公開条件: review_status = 'published'
+ * 公開条件: review_status = 'published' で、テーマが下書き（draft）でないこと
+ * （意見一覧・オープンデータと同じ）。条件を満たさなければ null を返し、
+ * 呼び出し側で notFound（404）として扱う。
  */
 export async function findPublicReportWithSessionById(reportId: string) {
   const supabase = createAdminClient();
@@ -140,12 +142,14 @@ export async function findPublicReportWithSessionById(reportId: string) {
     .single();
 
   if (error) {
-    // 公開条件を満たす意見が存在しない場合（非公開・終了した意見募集配下など）は
-    // null を返す。呼び出し側で notFound（404）として扱う。
     if (error.code === "PGRST116") {
       return null;
     }
     throw new Error(`Failed to fetch public opinion: ${error.message}`);
+  }
+
+  if (data.interview_sessions?.interview_configs?.status === "draft") {
+    return null;
   }
 
   return data;

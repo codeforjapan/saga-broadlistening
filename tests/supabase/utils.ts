@@ -121,6 +121,7 @@ export type TestInterviewConfigOverrides = Partial<{
   purpose_type: Database["public"]["Enums"]["interview_purpose_type_enum"];
   opinion_focus: string;
   decided_matters: string;
+  created_at: string;
 }>;
 
 export type TestInterviewSessionOverrides = Partial<{

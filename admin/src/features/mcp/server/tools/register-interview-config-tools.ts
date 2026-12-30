@@ -187,7 +187,7 @@ export function registerInterviewConfigTools(server: McpServer): void {
     {
       title: "意見募集を削除（終了）",
       description:
-        "意見募集を「削除」する。物理削除ではなく、配下の回答（意見）をすべて非公開（review_status=hidden）にし、公開中の「みんなの声 まとめ」も非公開（archived）にしてから、設定を closed にして一覧・公開から外す。データは残る。元に戻すには、status を戻したうえで、回答を 1 件ずつ公開し直し、まとめも公開し直す必要がある（自動では元に戻らない）。",
+        "意見募集を「削除」する。物理削除ではなく、配下の回答（意見）をすべて非公開（review_status=hidden）にし、公開中の「みんなの声 まとめ」も非公開（archived）にしてから、設定を closed にして公開から外す。データは残り、管理画面の一覧にも「終了」として残る。元に戻すには、status を戻したうえで、回答を 1 件ずつ公開し直し、まとめも公開し直す必要がある（自動では元に戻らない）。",
       inputSchema: {
         configId: z.string().uuid(),
         confirm: confirmSchema,

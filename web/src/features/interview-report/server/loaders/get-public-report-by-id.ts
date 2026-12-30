@@ -30,12 +30,12 @@ export type PublicReportData = InterviewReport & {
 
 /**
  * 公開意見をIDから取得（認証不要）
- * 公開条件: review_status = 'published'
+ * 公開条件: review_status = 'published' で、テーマが下書き（draft）でないこと
  * React cache()でリクエスト内のDB呼び出しを重複排除
  */
 export const getPublicReportById = cache(
   async (reportId: string): Promise<PublicReportData | null> => {
-    // 公開条件を満たさない場合（非公開・終了した意見募集配下など）は null が返る。
+    // 公開条件を満たさない場合（非公開・下書きのテーマの意見など）は null が返る。
     // インフラ障害等の場合は repository が throw し、ここでは捕捉せず伝播させる。
     const report = await findPublicReportWithSessionById(reportId);
     if (!report) {

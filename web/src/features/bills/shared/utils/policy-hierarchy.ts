@@ -40,7 +40,8 @@ export type ThemeCandidate = {
  * 親施策につながるテーマのうち、親ページ・TOP で使う1件を選ぶ。
  * 下書き（draft）は公開画面に出さないので候補から外す。
  * 募集中（open）を優先し、なければ作成日時の新しいもの。同値なら ID の降順
- * （テーマ一覧の並び順 buildInterviewThemes と同じ比較）。
+ * （テーマ一覧の並び順 buildInterviewThemes、施策から意見募集を引く
+ * findNewestInterviewConfigByPolicyId と同じ比較）。
  */
 export function selectPrimaryThemeForPolicy<T extends ThemeCandidate>(
   themes: T[]
