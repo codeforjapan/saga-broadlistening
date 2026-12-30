@@ -7,7 +7,7 @@ import {
   getResultsInterviewConfigBySlug,
   type InterviewConfigWithPolicies,
 } from "@/features/interview-config/server/loaders/get-interview-config-by-slug";
-import { getPrimaryInterviewConfig } from "@/features/interview-config/server/loaders/get-linked-interview-config-id";
+import { getResultsInterviewConfigByPolicyId } from "@/features/interview-config/server/loaders/get-linked-interview-config-id";
 import type { InterviewTarget } from "@/features/interview-config/shared/types/interview-target";
 import { selectPrimaryPolicyId } from "@/features/interview-config/shared/utils/interview-visibility";
 import {
@@ -32,15 +32,15 @@ export type TopicAnalysisSubjectContext = {
 
 const getPolicySubject = cache(
   async (policyId: string): Promise<TopicAnalysisSubjectContext | null> => {
-    const [bill, primaryConfig] = await Promise.all([
+    const [bill, interviewConfig] = await Promise.all([
       getBillById(policyId),
-      getPrimaryInterviewConfig(policyId),
+      getResultsInterviewConfigByPolicyId(policyId),
     ]);
 
     if (!bill) return null;
 
     return {
-      interviewConfig: primaryConfig,
+      interviewConfig,
       subject: buildPolicyTopicSubject({ id: policyId, name: bill.name }),
     };
   }

@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
  *
  * 高さは h-dvh。Android でキーボードの分だけ縮めるため、この面を使うページは
  * `interviewChatViewport` を viewport として export すること。
+ *
+ * 本人の回答と、それを言い直す AI の発言が入るので、ふりがなの外部サービスには送らない。
  */
 export function InterviewChatSurface({
   children,
@@ -21,7 +23,7 @@ export function InterviewChatSurface({
   [dataAttribute: `data-${string}`]: string | undefined;
 }) {
   return (
-    <div className="h-dvh md:h-[calc(100dvh-96px)]" {...props}>
+    <div className="h-dvh md:h-[calc(100dvh-96px)]" {...props} data-no-ruby>
       <div
         className={cn(
           "theme-interview flex h-full flex-col bg-white px-4 pt-23 md:rounded-t-[32px] md:px-12 md:pt-10 md:shadow-card",

@@ -15,7 +15,8 @@ export function PastReportsSection({ reports }: PastReportsSectionProps) {
       <h2 className="text-[15px] font-bold leading-[28px] text-black">
         自分の回答
       </h2>
-      <div className="flex flex-col gap-4">
+      {/* 非公開の声もあるので、ふりがなの外部サービスに送らない */}
+      <div data-no-ruby className="flex flex-col gap-4">
         {reports.map((report) => (
           <div
             key={report.id}

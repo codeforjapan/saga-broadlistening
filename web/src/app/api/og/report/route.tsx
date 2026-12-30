@@ -219,7 +219,9 @@ export async function GET(request: Request) {
       height: 630,
       ...fontOptions,
       headers: {
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        // 非公開にした意見の画像が、CDN やブラウザに残らないようにする。
+        // 指定を外すと ImageResponse の既定値（1年間の immutable）になる
+        "Cache-Control": "no-store",
       },
     }
   );
